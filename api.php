@@ -89,7 +89,7 @@ function view($s, $host) {
     foreach ($s['players'] as $p) $players[] = ['id' => $p['id'], 'name' => $p['name'], 'score' => $p['score'], 'tags' => isset($p['tags']) ? $p['tags'] : []];
     return ['now' => microtime(true), 'settings' => $s['settings'], 'round' => $s['round'],
             'roundName' => isset($s['board']['name']) ? $s['board']['name'] : '', 'values' => isset($s['board']['values']) ? $s['board']['values'] : [],
-            'players' => $players, 'cols' => $cols, 'cur' => $cur, 'final' => final_view($s, $host)];
+            'lobby' => !$s['round'], 'players' => $players, 'cols' => $cols, 'cur' => $cur, 'final' => final_view($s, $host)];
 }
 
 switch ($a) {
@@ -192,7 +192,32 @@ default:
         $hasAbout = false;
         foreach ($GAME['rounds'] as $r) foreach ($r['cols'] as $c) foreach ($c['items'] as $it) if (!empty($it['about'])) $hasAbout = true;
         out(['ok' => true, 'title' => $GAME['title'], 'date' => $GAME['date'], 'final' => $GAME['final'], 'hasAbout' => $hasAbout,
-             'rounds' => array_map(function ($r) { return $r['name']; }, $GAME['rounds'])]);
+             'rounds' => array_map(function ($r) { return $r['name']; }, $GAME['rounds']),
+             'game' => array_map(function ($r) { return ['name' => $r['name'], 'values' => $r['values'], 'cols' => $r['cols']]; }, $GAME['rounds'])]);
+
+    case 'editClue': {   // fix a clue's wording; updates the saved game and the live board copy
+        $r = (int)(isset($in['round']) ? $in['round'] : 0) - 1;
+        $col = (int)(isset($in['col']) ? $in['col'] : -1); $row = (int)(isset($in['row']) ? $in['row'] : -1);
+        $clue = clean_text(isset($in['clue']) ? $in['clue'] : '', 400); $ans = clean_text(isset($in['answer']) ? $in['answer'] : '', 120);
+        if ($clue === '' || $ans === '') out(['error' => 'Both the clue and the answer are needed.'], 400);
+        $gf = game_dir($gid) . '/game.json';
+        $res = mutate(STATE_FILE, default_state(), function (&$s) use ($r, $col, $row, $clue, $ans, $gf) {
+            if ($s['cur'] && $s['round'] === $r + 1 && $s['cur']['col'] === $col && $s['cur']['row'] === $row && $s['cur']['stage'] !== 'clue')
+                return ['error' => 'Finish this clue before editing it.'];
+            $g = read_json($gf, null);
+            if (!$g || !isset($g['rounds'][$r]['cols'][$col]['items'][$row])) return ['error' => 'No such clue.'];
+            $g['rounds'][$r]['cols'][$col]['items'][$row]['clue'] = $clue;
+            $g['rounds'][$r]['cols'][$col]['items'][$row]['answer'] = $ans;
+            file_put_contents($gf, json_encode($g, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+            if ($s['round'] === $r + 1 && isset($s['board']['cols'][$col]['items'][$row])) {
+                $s['board']['cols'][$col]['items'][$row]['clue'] = $clue;
+                $s['board']['cols'][$col]['items'][$row]['answer'] = $ans;
+                if ($s['cur'] && $s['cur']['col'] === $col && $s['cur']['row'] === $row) { $s['cur']['clue'] = $clue; $s['cur']['answer'] = $ans; }
+            }
+            return ['ok' => true];
+        });
+        out($res);
+    }
 
     case 'startRound': {
         $r = (int)(isset($in['round']) ? $in['round'] : 0);
