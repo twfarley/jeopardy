@@ -260,28 +260,33 @@ function renderCheck() {
   $('check').className = probs.length ? 'small' : 'small ok'; $('create').disabled = probs.length > 0;
 }
 function addCat(c) {
-  if (isFinalTab()) return;
+  if (isFinalTab()) return false;
   const list = W.rounds[tab];
-  if (list.length >= 6) { alert('A round holds up to 6 categories. Remove one first.'); return; }
-  if (c.id && W.rounds.some(r => r.some(x => x.id === c.id))) { alert('That category is already on your board.'); return; }
+  if (list.length >= 6) { alert('A round holds up to 6 categories. Remove one first.'); return false; }
+  if (c.id && W.rounds.some(r => r.some(x => x.id === c.id))) { alert('That category is already on your board.'); return false; }
   list.push({ id: c.id, title: c.title, items: c.clues.map(x => ({ clue: x.clue, answer: x.answer })) });
   saveDraft(); renderTabs(); renderBoard(); renderCheck();
+  return true;
 }
-function pickCard(c, host) {
+function pickCard(c, host, refill) {
   const d = el('div', 'pick'); const hd = el('div', 'row'); hd.style.justifyContent = 'space-between';
   hd.appendChild(el('b', '', c.title));
   const r = el('div', 'row'); const pv = el('button', '', 'Preview'); const add = el('button', 'go', '+ Add');
-  add.onclick = () => addCat(c); r.appendChild(pv); r.appendChild(add); hd.appendChild(r); d.appendChild(hd);
+  add.onclick = () => { if (addCat(c) === true) { d.remove(); if (refill) refill(); } }; r.appendChild(pv); r.appendChild(add); hd.appendChild(r); d.appendChild(hd);
   const qs = el('div', 'qs'); qs.style.display = 'none';
   c.clues.forEach((x, i) => qs.appendChild(el('div', '', '$' + (isFinalTab() ? '' : ROUND_VALUES[tab][i]) + ' ' + x.clue + ' → ' + x.answer)));
   d.appendChild(qs); pv.onclick = () => { qs.style.display = qs.style.display === 'none' ? 'block' : 'none'; };
   host.appendChild(d);
 }
+async function refillOne() {   // an added suggestion leaves the list; a fresh one joins at the bottom
+  const j = await post2('bankSuggest', { n: 1, exclude: sugSeen });
+  (j.categories || []).forEach(c => { sugSeen.push(c.id); pickCard(c, $('sugList'), refillOne); });
+}
 async function loadSuggestions(reset) {
   if (reset) sugSeen = [];
   const j = await post2('bankSuggest', { n: 10, exclude: sugSeen });
   const box = $('sugList'); box.textContent = '';
-  (j.categories || []).forEach(c => { sugSeen.push(c.id); pickCard(c, box); });
+  (j.categories || []).forEach(c => { sugSeen.push(c.id); pickCard(c, box, refillOne); });
 }
 $('shuffle').onclick = () => loadSuggestions(false);
 document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
