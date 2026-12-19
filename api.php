@@ -19,7 +19,7 @@ define('FINAL_FILE', game_dir($gid) . '/final.json');
 
 function default_state() {
     return ['players' => [], 'settings' => ['penalty' => true, 'answerSecs' => 10, 'buzzSecs' => 20, 'sitOut' => true],
-            'round' => 0, 'board' => null, 'used' => [], 'cur' => null, 'seq' => 0, 'final' => null];
+            'round' => 0, 'board' => null, 'used' => [], 'cur' => null, 'seq' => 0, 'final' => null, 'intro' => null];
 }
 function is_host($in) {
     global $GAME;
@@ -70,7 +70,7 @@ function view($s, $host) {
                 $it = isset($col['items'][$r]) ? $col['items'][$r] : null;
                 $tiles[] = $it ? (['used' => !empty($s['used']["$ci-$r"])] + ($host && !empty($it['dd']) ? ['dd' => true] : [])) : null;
             }
-            $cols[] = ['title' => $col['title'], 'tiles' => $tiles];
+            $cols[] = ['title' => (!$host && isset($s['intro']) && $s['intro'] !== null) ? '' : $col['title'], 'tiles' => $tiles];
         }
     }
     $cur = null;
@@ -89,7 +89,12 @@ function view($s, $host) {
     }
     $players = [];
     foreach ($s['players'] as $p) $players[] = ['id' => $p['id'], 'name' => $p['name'], 'score' => $p['score'], 'tags' => isset($p['tags']) ? $p['tags'] : []];
-    return ['now' => microtime(true), 'settings' => $s['settings'], 'round' => $s['round'],
+    $intro = null;
+    if (isset($s['intro']) && $s['intro'] !== null && $s['board']) {   // category review: only the step being shown is revealed
+        $i = (int)$s['intro']; $n = count($s['board']['cols']);
+        $intro = ['step' => $i, 'total' => $n, 'text' => $i === 0 ? $s['board']['name'] : $s['board']['cols'][$i - 1]['title']];
+    }
+    return ['intro' => $intro, 'now' => microtime(true), 'settings' => $s['settings'], 'round' => $s['round'],
             'roundName' => isset($s['board']['name']) ? $s['board']['name'] : '', 'values' => isset($s['board']['values']) ? $s['board']['values'] : [],
             'lobby' => !$s['round'], 'players' => $players, 'cols' => $cols, 'cur' => $cur, 'final' => final_view($s, $host)];
 }
@@ -243,7 +248,7 @@ default:
         $rd = $GAME['rounds'][$r - 1];
         $board = ['name' => $rd['name'], 'values' => $rd['values'], 'cols' => $rd['cols']];
         mutate(STATE_FILE, default_state(), function (&$s) use ($r, $board) {
-            $s['round'] = $r; $s['board'] = $board; $s['used'] = []; $s['cur'] = null; $s['final'] = null;
+            $s['round'] = $r; $s['board'] = $board; $s['used'] = []; $s['cur'] = null; $s['final'] = null; $s['intro'] = 0;
         });
         out(['ok' => true]);
     }
@@ -252,6 +257,7 @@ default:
         $col = (int)(isset($in['col']) ? $in['col'] : -1); $row = (int)(isset($in['row']) ? $in['row'] : -1);
         $res = mutate(STATE_FILE, default_state(), function (&$s) use ($col, $row) {
             if (!$s['board'] || $s['cur']) return ['error' => 'Close the current clue first'];
+            if (isset($s['intro']) && $s['intro'] !== null) return ['error' => 'Finish the category review first (Next ▶).'];
             $it = isset($s['board']['cols'][$col]['items'][$row]) ? $s['board']['cols'][$col]['items'][$row] : null;
             if (!$it || !empty($s['used']["$col-$row"])) return ['error' => 'Tile unavailable'];
             $s['cur'] = ['id' => ++$s['seq'], 'openN' => 0, 'col' => $col, 'row' => $row,
@@ -264,6 +270,14 @@ default:
         });
         out($res);
     }
+
+    case 'introNext':
+    case 'introSkip':
+        mutate(STATE_FILE, default_state(), function (&$s) use ($a) {
+            if (!isset($s['intro']) || $s['intro'] === null || !$s['board']) return;
+            $s['intro'] = ($a === 'introSkip' || $s['intro'] + 1 > count($s['board']['cols'])) ? null : $s['intro'] + 1;
+        });
+        out(['ok' => true]);
 
     case 'ddSet': {   // Daily Double: host picks the player and enters their wager
         $pid = (string)(isset($in['pid']) ? $in['pid'] : ''); $w = (int)(isset($in['wager']) ? $in['wager'] : 0);

@@ -51,6 +51,13 @@
     <div class="small" id="lobbyNote" style="display:none">Lobby: look around the board and fix any clue. Nothing here is visible to players. Press Start game when everyone has joined.</div>
   </div>
 
+  <div class="card" id="introBox" style="display:none;border:2px solid #ffcc33">
+    <h2>Category review</h2>
+    <div id="introNow" style="font-size:1.3rem;font-weight:800;margin:4px 0"></div>
+    <div class="small" id="introNext2"></div>
+    <div class="row"><button class="gold" id="introNext">Next ▶ <span class="small">(Space)</span></button><button id="introSkip">Skip review</button></div>
+  </div>
+
   <div class="card" id="prevBox" style="display:none;border:2px solid #9db0ff">
     <h2 id="ptitle"></h2>
     <div id="pclue" style="font-size:1.25rem;font-weight:700;margin:6px 0"></div><div id="pans" style="font-size:1.15rem;color:#7dffaa;font-weight:700;margin:6px 0"></div>
@@ -183,6 +190,8 @@ function renderPreview() {
 let finOpen = false;
 $('r3').onclick = () => { finOpen = !finOpen; $('fin').style.display = (finOpen || (S && S.final)) ? 'block' : 'none'; };
 $('open').onclick = () => H({ a: 'open' });
+$('introNext').onclick = () => H({ a: 'introNext' });
+$('introSkip').onclick = () => H({ a: 'introSkip' });
 $('right').onclick = () => H({ a: 'judge', result: 'right' });
 $('wrong').onclick = () => H({ a: 'judge', result: 'wrong' });
 $('reveal').onclick = () => H({ a: 'reveal' });
@@ -196,7 +205,7 @@ $('asec').onchange = () => H({ a: 'settings', answerSecs: +$('asec').value });
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   const k = e.key.toLowerCase();
-  if (e.key === ' ') { e.preventDefault(); $('open').click(); }
+  if (e.key === ' ') { e.preventDefault(); (S && S.intro ? $('introNext') : $('open')).click(); }
   else if (k === 'c') $('right').click(); else if (k === 'w') $('wrong').click();
   else if (k === 'r') $('reveal').click(); else if (e.key === 'Escape') $('close').click();
 });
@@ -343,6 +352,13 @@ async function loop() {
       $('startGame').style.display = lobby ? 'inline-block' : 'none'; $('lobbyRow').style.display = lobby ? 'flex' : 'none'; $('lobbyNote').style.display = lobby ? 'block' : 'none';
       $('startGame').textContent = '▶ Start game' + (S.players.length ? ' (' + S.players.length + ' joined)' : '');
       if (S.round) { prevTile = null; } 
+      const I = S.intro; $('introBox').style.display = I ? 'block' : 'none';
+      if (I) {
+        const nm = k => k === 0 ? S.roundName : (S.cols[k - 1] ? S.cols[k - 1].title : '');
+        $('introNow').textContent = (I.step === 0 ? 'On the big screen: ' : 'On the big screen (' + I.step + ' of ' + I.total + '): ') + I.text;
+        $('introNext2').textContent = I.step < I.total ? 'Next up: ' + nm(I.step + 1) : 'Next: reveal the board and start playing.';
+        $('introNext').firstChild.textContent = I.step < I.total ? 'Next ▶ ' : 'Start the round ▶ ';
+      }
       renderPlayers(); renderGrid(); renderPreview(); renderClue(); renderFinal();
       const s = S.settings;
       if (document.activeElement !== $('bsec')) $('bsec').value = s.buzzSecs;

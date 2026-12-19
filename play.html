@@ -182,6 +182,7 @@ function render() {
   const set = (cls, text, enabled) => { btn.className = cls; btn.textContent = text; btn.disabled = !enabled; };
 
   if (!S.round) { info.textContent = 'Waiting for the game to start…'; set('', 'WAIT', false); return; }
+  if (!c && S.intro) { info.textContent = 'Meet the categories… look at the big screen!'; set('', 'WAIT', false); return; }
   if (!c) { info.textContent = S.roundName + ': waiting for the next clue…'; set('', 'WAIT', false); myResult = ''; return; }
 
   const wk = windowKey(c);

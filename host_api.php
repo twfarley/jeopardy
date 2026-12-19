@@ -206,7 +206,7 @@ case 'createGame': {
         }
         if (!$cols) out(['error' => 'Round ' . ($ri + 1) . ' needs at least one category.'], 400);
         $rn = clean_text(isset($in['rounds'][$ri]['name']) ? $in['rounds'][$ri]['name'] : '', 30);
-        $rounds[] = ['name' => $rn !== '' ? $rn : 'Round ' . ($ri + 1), 'values' => $VALS[$ri], 'cols' => $cols];
+        $rounds[] = ['name' => $rn !== '' ? $rn : ['Jeopardy!', 'Double Jeopardy!', 'Round 3'][$ri], 'values' => $VALS[$ri], 'cols' => $cols];
     }
     if (!empty($in['autoDD'])) place_dd($rounds);
     $f = isset($in['final']) && is_array($in['final']) ? $in['final'] : [];
