@@ -234,6 +234,16 @@ default:
         out($res);
     }
 
+    case 'setListed': {   // show or hide this game in the main page's "happening now" list
+        $on = !empty($in['on']); $gf = game_dir($gid) . '/game.json';
+        mutate(STATE_FILE, default_state(), function (&$s) use ($on, $gf) {
+            $g = read_json($gf, null); if (!$g) return;
+            $g['listed'] = $on; if ($on) $g['activated'] = time();
+            file_put_contents($gf, json_encode($g, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+        });
+        out(['ok' => true, 'listed' => $on]);
+    }
+
     case 'shuffleDD': {   // re-place the Daily Doubles of a round that is not on the board right now
         $r = (int)(isset($in['round']) ? $in['round'] : 0) - 1;
         if (!isset($GAME['rounds'][$r])) out(['error' => 'bad round'], 400);

@@ -9,7 +9,7 @@ if (is_dir($root)) foreach (scandir($root) as $d) {
     $g = read_json("$root/$d/game.json", null); if (!$g) continue;
     if (isset($g['listed']) && !$g['listed']) continue;
     $sf = "$root/$d/state.json";
-    $last = max((int)$g['created'], is_file($sf) ? (int)filemtime($sf) : 0);
+    $last = max((int)$g['created'], (int)(isset($g['activated']) ? $g['activated'] : 0), is_file($sf) ? (int)filemtime($sf) : 0);
     if (time() - $last > ACTIVE_HOURS * 3600) continue;
     $st = is_file($sf) ? read_json($sf, null) : null;
     $status = 'lobby';

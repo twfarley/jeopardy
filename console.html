@@ -72,6 +72,7 @@
       <button class="go" id="startGame" style="display:none">▶ Start game</button>
       <span id="rbtns" class="row" style="margin:0"></span>
       <button id="r3" style="background:#c4631f">Final Jeopardy</button>
+      <button id="listedBtn" title="Shows or hides this game in the main page's Games happening now list"></button>
       <a href="host.html">← My games</a>
     </div>
     <div id="msg"></div>
@@ -227,6 +228,8 @@ $('reveal').onclick = () => H({ a: 'reveal' });
 $('close').onclick = () => H({ a: 'close' });
 $('resetScores').onclick = () => { if (confirm('Set every score to $0?')) H({ a: 'resetScores' }); };
 $('resetAll').onclick = () => { if (confirm('Start this game over? Players will need to rejoin.')) H({ a: 'resetAll' }); };
+$('listedBtn').onclick = async () => { const j = await H({ a: 'setListed', on: !(info && info.listed) }); if (info && !j.error) info.listed = j.listed; paintListed(); flash(j.listed ? 'Listed on the main page: people can find and join.' : 'Hidden from the main page. The game code still works.'); };
+function paintListed() { if (!info) return; const b = $('listedBtn'); b.textContent = info.listed ? '● Active (listed)' : '○ Not listed'; b.style.background = info.listed ? '#1b6b3a' : '#2e3b66'; }
 $('pen').onchange = () => H({ a: 'settings', penalty: $('pen').checked });
 $('sit').onchange = () => H({ a: 'settings', sitOut: $('sit').checked });
 $('bsec').onchange = () => H({ a: 'settings', buzzSecs: +$('bsec').value });
@@ -399,7 +402,7 @@ async function loop() {
 }
 H({ a: 'hostInfo' }).then(j => {
   if (j.error) { location.href = 'host.html'; return; }
-  info = j; $('pwLine').style.display = j.pw ? 'block' : 'none'; $('pwShow').textContent = j.pw; buildRoundButtons(); $('sitRow').style.display = j.hasAbout ? 'block' : 'none'; $('gtitle').textContent = j.title + ' · ' + j.date; document.title = j.title + ' – host';
+  info = j; paintListed(); $('pwLine').style.display = j.pw ? 'block' : 'none'; $('pwShow').textContent = j.pw; buildRoundButtons(); $('sitRow').style.display = j.hasAbout ? 'block' : 'none'; $('gtitle').textContent = j.title + ' · ' + j.date; document.title = j.title + ' – host';
   initialSync(6).then(loop);
 });
 </script>
