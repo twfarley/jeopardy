@@ -53,12 +53,14 @@ function ai_call($system, $user, $maxTokens) {
     @set_time_limit(120);
     $raw = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $cerr = curl_error($ch); curl_close($ch);
     $r = json_decode((string)$raw, true);
-    if ($code !== 200 || !isset($r['content'][0]['text'])) {
+    $t = '';
+    if (is_array($r) && isset($r['content']) && is_array($r['content']))
+        foreach ($r['content'] as $blk) if (isset($blk['type'], $blk['text']) && $blk['type'] === 'text') $t .= $blk['text'];   // skip thinking etc.
+    if ($code !== 200 || $t === '') {
         // say why (never the key): a network error from the server, or the API's own message such as a bad key or model name
-        $why = $cerr !== '' ? 'could not connect: ' . $cerr : 'HTTP ' . $code . (isset($r['error']['message']) ? ': ' . clean_text($r['error']['message'], 160) : '');
+        $why = $cerr !== '' ? 'could not connect: ' . $cerr : 'HTTP ' . $code . (isset($r['error']['message']) ? ': ' . clean_text($r['error']['message'], 160) : (isset($r['stop_reason']) ? ', stopped: ' . $r['stop_reason'] : ''));
         out(['error' => 'The AI service did not answer (' . $why . ').'], 502);
     }
-    $t = $r['content'][0]['text'];
     $s = strpos($t, '{'); $e = strrpos($t, '}');
     $j = ($s !== false && $e !== false) ? json_decode(substr($t, $s, $e - $s + 1), true) : null;
     if (!is_array($j)) out(['error' => 'The AI answer was not readable. Try again.'], 502);
