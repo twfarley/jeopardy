@@ -38,6 +38,7 @@ function sanitize_cat($c) {
         $item = ['clue' => $cl, 'answer' => $an];
         $ab = clean_about(isset($clues[$i]['about']) ? $clues[$i]['about'] : []);
         if ($ab) $item['about'] = $ab;
+        if (!empty($clues[$i]['dd'])) $item['dd'] = true;
         $res[] = $item;
     }
     return ['title' => $title, 'clues' => $res];
@@ -207,6 +208,7 @@ case 'createGame': {
         $rn = clean_text(isset($in['rounds'][$ri]['name']) ? $in['rounds'][$ri]['name'] : '', 30);
         $rounds[] = ['name' => $rn !== '' ? $rn : 'Round ' . ($ri + 1), 'values' => $VALS[$ri], 'cols' => $cols];
     }
+    if (!empty($in['autoDD'])) place_dd($rounds);
     $f = isset($in['final']) && is_array($in['final']) ? $in['final'] : [];
     $final = ['category' => clean_text(isset($f['category']) ? $f['category'] : '', 40), 'clue' => clean_text(isset($f['clue']) ? $f['clue'] : '', 400), 'answer' => clean_text(isset($f['answer']) ? $f['answer'] : '', 120)];
     if ($final['category'] === '' || $final['clue'] === '' || $final['answer'] === '') out(['error' => 'Final Jeopardy needs a category, clue and answer.'], 400);

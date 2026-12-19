@@ -90,3 +90,21 @@ function read_input() {
     $in = json_decode(file_get_contents('php://input'), true);
     return is_array($in) ? $in : [];
 }
+
+// Daily Doubles: 1 in the first board, 2 in each later one, in different categories, never on the top row.
+function place_dd(array &$rounds, $only = null) {
+    $weights = [0, 1, 2, 3, 3];
+    foreach ($rounds as $ri => &$rd) {
+        if ($only !== null && $only !== $ri) continue;
+        foreach ($rd['cols'] as &$c) foreach ($c['items'] as &$it) unset($it['dd']);
+        unset($c, $it);
+        $n = min($ri === 0 ? 1 : 2, count($rd['cols']));
+        $cols = range(0, count($rd['cols']) - 1); shuffle($cols);
+        foreach (array_slice($cols, 0, $n) as $ci) {
+            $pool = [];
+            foreach ($weights as $row => $w) if ($w && isset($rd['cols'][$ci]['items'][$row])) for ($k = 0; $k < $w; $k++) $pool[] = $row;
+            if (!$pool) continue;
+            $rd['cols'][$ci]['items'][$pool[random_int(0, count($pool) - 1)]]['dd'] = true;
+        }
+    }
+}

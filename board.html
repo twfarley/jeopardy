@@ -150,12 +150,13 @@ function render() {
   if (!c) { cl.classList.remove('show'); lastCurId = null; return; }
   cl.classList.add('show');
   $('ctitle').textContent = c.title;
-  $('cval').textContent = '$' + c.value;
-  $('ctext').textContent = c.clue;
+  $('cval').textContent = c.dd ? (c.stage === 'ddwager' ? '' : 'DAILY DOUBLE · ' + c.ddName + ' wagers $' + c.wager) : '$' + c.value;
+  $('ctext').textContent = (c.dd && c.stage === 'ddwager') ? '⭐ DAILY DOUBLE ⭐' : c.clue;
   $('cans').textContent = c.stage === 'revealed' ? c.answer : '';
   const st = $('status'), fill = $('fill');
   let text = '', frac = 0, color = '#1fa84f';
-  if (c.stage === 'clue') { text = ''; }
+  if (c.stage === 'ddwager') { text = 'Waiting for the wager…'; }
+  else if (c.stage === 'clue') { text = ''; }
   else if (c.stage === 'open') {
     if (t < c.openAt) { text = 'Get ready…'; }
     else { text = 'BUZZ IN NOW!'; frac = Math.max(0, (c.openUntil - t) / S.settings.buzzSecs); }
@@ -164,7 +165,7 @@ function render() {
     text = c.whoName + ' is answering…  ' + Math.ceil(left);
     frac = left / S.settings.answerSecs; color = left < 3 ? '#d93a3a' : '#ffcc33';
   } else if (c.stage === 'revealed') {
-    text = c.result === 'right' ? '✅ ' + c.winnerName + ' got it!' : 'Nobody got it';
+    text = c.result === 'right' ? '✅ ' + c.winnerName + ' got it!' + (c.dd ? '  +$' + c.wager : '') : (c.dd ? '❌ ' + c.ddName + ' loses $' + c.wager : 'Nobody got it');
   }
   st.textContent = text; fill.style.width = (frac * 100) + '%'; fill.style.background = color;
   $('bar').style.visibility = (c.stage === 'open' || c.stage === 'answering') ? 'visible' : 'hidden';

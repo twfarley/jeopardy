@@ -18,6 +18,7 @@
   #grid{display:grid;gap:4px}
   .gc{background:#26335c;border-radius:6px;padding:6px 4px;text-align:center;font-size:.8rem;font-weight:700;display:flex;align-items:center;justify-content:center;min-height:36px}
   .gt{background:#2e45a3;color:#ffcc33;border-radius:6px;padding:10px 4px;text-align:center;font-weight:800;cursor:pointer;border:0}
+  .gt.dd{outline:2px solid #ff8a3d}
   .gt.used{background:#161c2e;color:#444;cursor:default} .gt.none{visibility:hidden}
   #clueBox{border:2px solid #ffcc33}
   #cclue{font-size:1.25rem;font-weight:700;margin:6px 0} #cans{font-size:1.15rem;color:#7dffaa;margin:6px 0;font-weight:700}
@@ -46,18 +47,20 @@
       <a href="host.html">← My games</a>
     </div>
     <div id="msg"></div>
+    <div class="row" id="lobbyRow" style="display:none"><button id="shuffleDD2">🎲 Shuffle Daily Doubles for this round</button></div>
     <div class="small" id="lobbyNote" style="display:none">Lobby: look around the board and fix any clue. Nothing here is visible to players. Press Start game when everyone has joined.</div>
   </div>
 
   <div class="card" id="prevBox" style="display:none;border:2px solid #9db0ff">
     <h2 id="ptitle"></h2>
     <div id="pclue" style="font-size:1.25rem;font-weight:700;margin:6px 0"></div><div id="pans" style="font-size:1.15rem;color:#7dffaa;font-weight:700;margin:6px 0"></div>
-    <div class="row"><button id="pedit">✎ Edit</button><button id="pclose">Close</button></div>
+    <div class="row"><button id="pedit">✎ Edit</button><button id="shuffleDD" title="Re-place this round's Daily Doubles at random">🎲 Shuffle Daily Doubles</button><button id="pclose">Close</button></div>
   </div>
 
   <div class="card" id="editBox" style="display:none;border:2px solid #ffcc33">
     <h2>Edit clue</h2>
     <div class="small">Clue</div><textarea id="eClue" rows="3" maxlength="400" style="width:100%;padding:8px;border-radius:8px;border:0;background:#0e1322;color:#e8ecf5;font:inherit"></textarea>
+    <label style="display:block;margin-top:6px"><input type="checkbox" id="eDD"> ⭐ Daily Double</label>
     <div class="small" style="margin-top:6px">Answer</div><input type="text" id="eAns" maxlength="120" style="width:100%;padding:8px;border-radius:8px;border:0;background:#0e1322;color:#e8ecf5;font:inherit">
     <div class="row"><button class="go" id="eSave">Save</button><button id="eCancel">Cancel</button><span id="eErr" style="color:#ff9a9a"></span></div>
   </div>
@@ -86,6 +89,10 @@
     <h2 id="ctitle"></h2>
     <div id="cclue"></div><div id="cans"></div><div id="stage"></div>
     <div class="buz" id="buz"></div>
+    <div class="row" id="ddBox" style="display:none;background:#2a2140;border-radius:8px;padding:8px">
+      <b>⭐ Daily Double</b> <select id="ddPid" style="padding:6px;border-radius:6px"></select>
+      wager $ <input type="number" id="ddWager" min="5" style="width:90px"> <button class="gold" id="ddSet">Set wager</button> <span class="small" id="ddHint"></span>
+    </div>
     <div class="row">
       <button class="gold" id="open">Open buzzers <span class="small">(Space)</span></button>
       <button class="go" id="right">✓ Correct <span class="small">(C)</span></button>
@@ -150,16 +157,19 @@ const reloadInfo = async () => { const j = await H({ a: 'hostInfo' }); if (!j.er
 function openEditor(round, col, row) {
   const it = info.game[round - 1].cols[col].items[row];
   editing = { round, col, row };
-  $('eClue').value = it.clue; $('eAns').value = it.answer; $('eErr').textContent = '';
+  $('eClue').value = it.clue; $('eAns').value = it.answer; $('eDD').checked = !!it.dd; $('eErr').textContent = '';
   $('editBox').style.display = 'block'; $('eClue').focus();
 }
 $('eCancel').onclick = () => { editing = null; $('editBox').style.display = 'none'; };
 $('eSave').onclick = async () => {
-  const j = await H(Object.assign({ a: 'editClue', clue: $('eClue').value, answer: $('eAns').value }, editing));
+  const j = await H(Object.assign({ a: 'editClue', clue: $('eClue').value, answer: $('eAns').value, dd: $('eDD').checked }, editing));
   if (j.error) { $('eErr').textContent = j.error; return; }
   editing = null; $('editBox').style.display = 'none'; await reloadInfo(); renderGrid(); renderPreview();
 };
 $('pedit').onclick = () => prevTile && openEditor(prevRound, prevTile.col, prevTile.row);
+const shuffleDD = async () => { const j = await H({ a: 'shuffleDD', round: prevRound }); if (j.error) { flash(j.error); return; } await reloadInfo(); renderGrid(); renderPreview(); flash('Daily Doubles re-placed. Click tiles to peek at them.'); };
+$('shuffleDD').onclick = shuffleDD; $('shuffleDD2').onclick = shuffleDD;
+$('ddSet').onclick = async () => { const j = await H({ a: 'ddSet', pid: $('ddPid').value, wager: +$('ddWager').value }); if (j.error) flash(j.error); };
 $('pclose').onclick = () => { prevTile = null; renderPreview(); };
 $('cedit').onclick = () => S.cur && openEditor(S.round, S.cur.col, S.cur.row);
 function renderPreview() {
@@ -167,7 +177,7 @@ function renderPreview() {
   $('prevBox').style.display = (lobby && prevTile) ? 'block' : 'none';
   if (!(lobby && prevTile)) return;
   const rd = info.game[prevRound - 1], it = rd.cols[prevTile.col].items[prevTile.row];
-  $('ptitle').textContent = 'Preview · ' + rd.cols[prevTile.col].title + ' · $' + rd.values[prevTile.row];
+  $('ptitle').textContent = (it.dd ? '⭐ DAILY DOUBLE · ' : '') + 'Preview · ' + rd.cols[prevTile.col].title + ' · $' + rd.values[prevTile.row];
   $('pclue').textContent = it.clue; $('pans').textContent = 'Answer: ' + it.answer + ((it.about && it.about.length) ? '   (about: ' + it.about.join(', ') + ')' : '');
 }
 let finOpen = false;
@@ -272,7 +282,7 @@ function renderLobbyGrid() {
   rd.cols.forEach(c => g.appendChild(el('div', 'gc', c.title)));
   for (let r = 0; r < 5; r++) rd.cols.forEach((c, ci) => {
     const it = c.items[r];
-    const b = el('button', 'gt' + (it ? '' : ' none'), it ? '$' + rd.values[r] : '');
+    const b = el('button', 'gt' + (it ? (it.dd ? ' dd' : '') : ' none'), it ? '$' + rd.values[r] + (it.dd ? ' ⭐' : '') : '');
     if (it) b.onclick = () => { prevTile = { col: ci, row: r }; renderPreview(); };
     g.appendChild(b);
   });
@@ -287,7 +297,7 @@ function renderGrid() {
   S.cols.forEach(c => g.appendChild(el('div', 'gc', c.title)));
   for (let r = 0; r < 5; r++) S.cols.forEach((c, ci) => {
     const t = c.tiles[r];
-    const b = el('button', 'gt' + (!t ? ' none' : t.used ? ' used' : ''), t && !t.used ? '$' + S.values[r] : '');
+    const b = el('button', 'gt' + (!t ? ' none' : t.used ? ' used' : t.dd ? ' dd' : ''), t && !t.used ? '$' + S.values[r] + (t.dd ? ' ⭐' : '') : '');
     if (t && !t.used) b.onclick = async () => flash((await H({ a: 'pick', col: ci, row: r })).error);
     g.appendChild(b);
   });
@@ -296,10 +306,21 @@ function renderClue() {
   const c = S.cur, box = $('clueBox');
   box.style.display = c ? 'block' : 'none';
   if (!c) return;
-  $('ctitle').textContent = c.title + ' · $' + c.value;
+  $('ctitle').textContent = (c.dd ? '⭐ DAILY DOUBLE · ' : '') + c.title + ' · $' + c.value;
+  $('ddBox').style.display = (c.dd && c.stage === 'ddwager') ? 'flex' : 'none';
+  if (c.dd && c.stage === 'ddwager') {
+    const sel = $('ddPid'), sig = S.players.map(p => p.id).join(',');
+    if (sel.dataset.sig !== sig) { sel.textContent = ''; S.players.forEach(p => { const o = el('option', '', p.name); o.value = p.id; sel.appendChild(o); }); sel.dataset.sig = sig; }
+    const p = S.players.find(x => x.id === sel.value), top = S.values[S.values.length - 1];
+    $('ddHint').textContent = p ? 'max $' + Math.max(p.score, top) + ' (their score, or $' + top + ' if higher)' : '';
+  }
   $('cclue').textContent = c.clue; $('cans').textContent = 'Answer: ' + (c.answer || '');
   const t = snow(); let st = '';
-  if (c.stage === 'clue') st = 'Read the clue, then open buzzers.';
+  if (c.stage === 'ddwager') st = 'Choose who picked it, enter their wager, then Set wager.';
+  else if (c.dd && c.stage === 'clue') st = c.ddName + ' wagered $' + c.wager + '. Read the clue, then start the answer timer.';
+  else if (c.dd && c.stage === 'answering') st = c.ddName + ' is answering for $' + c.wager;
+  else if (c.dd && c.stage === 'revealed') st = c.result === 'right' ? c.ddName + ' won $' + c.wager : c.ddName + ' lost $' + c.wager;
+  else if (c.stage === 'clue') st = 'Read the clue, then open buzzers.';
   else if (c.stage === 'open') st = t < c.openAt ? 'Buzzers going live…' : 'Buzzers OPEN';
   else if (c.stage === 'answering') st = c.whoName + ' is answering';
   else if (c.stage === 'revealed') st = c.result === 'right' ? c.winnerName + ' got it' : 'Revealed: nobody got it';
@@ -307,9 +328,10 @@ function renderClue() {
   const buz = $('buz'); buz.textContent = '';
   c.buzzers.forEach((b, i) => buz.appendChild(el('span', b.pid === c.who && c.stage === 'answering' ? 'cur' : '', (i + 1) + '. ' + b.name + ' ' + (b.ms / 1000).toFixed(2) + 's' + (c.tried.includes(b.pid) ? ' ✗' : ''))));
   $('open').disabled = !(c.stage === 'clue' || c.stage === 'open');
+  $('open').firstChild.textContent = c.dd ? 'Start answer timer ' : 'Open buzzers ';
   $('right').disabled = $('wrong').disabled = !(c.stage === 'answering');
   $('reveal').disabled = c.stage === 'revealed';
-  $('cedit').style.display = c.stage === 'clue' ? 'inline-block' : 'none';
+  $('cedit').style.display = (c.stage === 'clue' || c.stage === 'ddwager') ? 'inline-block' : 'none';
 }
 async function loop() {
   try {
@@ -318,7 +340,7 @@ async function loop() {
     if (S && S.players) {
       if (!S.isHost) { location.href = 'host.html'; return; }
       const lobby = !S.round;
-      $('startGame').style.display = lobby ? 'inline-block' : 'none'; $('lobbyNote').style.display = lobby ? 'block' : 'none';
+      $('startGame').style.display = lobby ? 'inline-block' : 'none'; $('lobbyRow').style.display = lobby ? 'flex' : 'none'; $('lobbyNote').style.display = lobby ? 'block' : 'none';
       $('startGame').textContent = '▶ Start game' + (S.players.length ? ' (' + S.players.length + ' joined)' : '');
       if (S.round) { prevTile = null; } 
       renderPlayers(); renderGrid(); renderPreview(); renderClue(); renderFinal();

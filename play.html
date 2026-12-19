@@ -189,6 +189,17 @@ function render() {
   const inLine = c.buzzers.findIndex(b => b.pid === pid);
   info.innerHTML = '<b>' + esc(c.title) + '</b> for $' + c.value;
 
+  if (c.dd) {
+    const me = c.ddPid === pid;
+    if (c.stage === 'ddwager') { info.innerHTML = '<b>⭐ DAILY DOUBLE ⭐</b><br>Waiting for the wager…'; set('', 'WAIT', false); return; }
+    if (c.stage === 'revealed') {
+      info.innerHTML = c.result === 'right' ? (me ? '🎉 <b>Correct!</b> You won $' + c.wager : '<b>' + esc(c.ddName) + '</b> won $' + c.wager)
+        : (me ? 'Sorry, you lost $' + c.wager : '<b>' + esc(c.ddName) + '</b> lost $' + c.wager) + '. Answer: <b>' + esc(c.answer || '') + '</b>';
+      set('', 'WAIT', false); return;
+    }
+    info.innerHTML = '<b>⭐ DAILY DOUBLE ⭐</b><br>' + (me ? 'Your wager: $' + c.wager + '. Say your answer out loud when the host starts the timer.' : esc(c.ddName) + ' is playing for $' + c.wager);
+    set(me && c.stage === 'answering' ? 'up' : '', me && c.stage === 'answering' ? 'ANSWER!' : 'WAIT', false); return;
+  }
   if (c.stage === 'clue') { info.innerHTML += '<br>Listen to the clue…'; set('', 'WAIT', false); return; }
 
   if (c.stage === 'revealed') {

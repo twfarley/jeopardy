@@ -68,7 +68,7 @@ function view($s, $host) {
             $tiles = [];
             for ($r = 0; $r < 5; $r++) {
                 $it = isset($col['items'][$r]) ? $col['items'][$r] : null;
-                $tiles[] = $it ? ['used' => !empty($s['used']["$ci-$r"])] : null;
+                $tiles[] = $it ? (['used' => !empty($s['used']["$ci-$r"])] + ($host && !empty($it['dd']) ? ['dd' => true] : [])) : null;
             }
             $cols[] = ['title' => $col['title'], 'tiles' => $tiles];
         }
@@ -82,7 +82,9 @@ function view($s, $host) {
             'title' => $c['title'], 'clue' => $c['clue'], 'stage' => $c['stage'],
             'openAt' => $c['openAt'], 'openUntil' => $c['openUntil'], 'answerStart' => $c['answerStart'],
             'who' => $c['who'], 'whoName' => pname($s, $c['who']), 'tried' => $c['tried'], 'buzzers' => $buz,
-            'result' => $c['result'], 'winnerName' => pname($s, $c['winner'])];
+            'result' => $c['result'], 'winnerName' => pname($s, $c['winner']),
+            'dd' => !empty($c['dd']), 'ddPid' => isset($c['ddPid']) ? $c['ddPid'] : null, 'ddName' => pname($s, isset($c['ddPid']) ? $c['ddPid'] : null), 'wager' => isset($c['wager']) ? $c['wager'] : 0];
+        if (!empty($c['dd']) && $c['stage'] === 'ddwager') $cur['clue'] = '';
         if ($host || $c['stage'] === 'revealed') $cur['answer'] = $c['answer'];
     }
     $players = [];
@@ -124,7 +126,7 @@ case 'buzz': {
         resolve($s, $now);
         $c =& $s['cur'];
         if (!$c || find_player($s, $pid) === null) return ['ok' => false, 'why' => 'none'];
-        if (!in_array($c['stage'], ['open', 'answering'], true)) return ['ok' => false, 'why' => 'closed'];
+        if (!empty($c['dd']) || !in_array($c['stage'], ['open', 'answering'], true)) return ['ok' => false, 'why' => 'closed'];
         $t = ($ts > 0 && $ts <= $now + 0.25 && $ts >= $now - 2.5) ? $ts : $now;
         if ($t < $c['openAt'] - 0.03) return ['ok' => false, 'why' => 'early'];
         if ($now > $c['openUntil'] + 0.5) return ['ok' => false, 'why' => 'late'];
@@ -198,22 +200,38 @@ default:
     case 'editClue': {   // fix a clue's wording; updates the saved game and the live board copy
         $r = (int)(isset($in['round']) ? $in['round'] : 0) - 1;
         $col = (int)(isset($in['col']) ? $in['col'] : -1); $row = (int)(isset($in['row']) ? $in['row'] : -1);
-        $clue = clean_text(isset($in['clue']) ? $in['clue'] : '', 400); $ans = clean_text(isset($in['answer']) ? $in['answer'] : '', 120);
+        $clue = clean_text(isset($in['clue']) ? $in['clue'] : '', 400); $ans = clean_text(isset($in['answer']) ? $in['answer'] : '', 120); $dd = !empty($in['dd']);
         if ($clue === '' || $ans === '') out(['error' => 'Both the clue and the answer are needed.'], 400);
         $gf = game_dir($gid) . '/game.json';
-        $res = mutate(STATE_FILE, default_state(), function (&$s) use ($r, $col, $row, $clue, $ans, $gf) {
+        $res = mutate(STATE_FILE, default_state(), function (&$s) use ($r, $col, $row, $clue, $ans, $dd, $gf) {
             if ($s['cur'] && $s['round'] === $r + 1 && $s['cur']['col'] === $col && $s['cur']['row'] === $row && $s['cur']['stage'] !== 'clue')
                 return ['error' => 'Finish this clue before editing it.'];
             $g = read_json($gf, null);
             if (!$g || !isset($g['rounds'][$r]['cols'][$col]['items'][$row])) return ['error' => 'No such clue.'];
             $g['rounds'][$r]['cols'][$col]['items'][$row]['clue'] = $clue;
             $g['rounds'][$r]['cols'][$col]['items'][$row]['answer'] = $ans;
+            if ($dd) $g['rounds'][$r]['cols'][$col]['items'][$row]['dd'] = true; else unset($g['rounds'][$r]['cols'][$col]['items'][$row]['dd']);
             file_put_contents($gf, json_encode($g, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
             if ($s['round'] === $r + 1 && isset($s['board']['cols'][$col]['items'][$row])) {
                 $s['board']['cols'][$col]['items'][$row]['clue'] = $clue;
                 $s['board']['cols'][$col]['items'][$row]['answer'] = $ans;
+                if ($dd) $s['board']['cols'][$col]['items'][$row]['dd'] = true; else unset($s['board']['cols'][$col]['items'][$row]['dd']);
                 if ($s['cur'] && $s['cur']['col'] === $col && $s['cur']['row'] === $row) { $s['cur']['clue'] = $clue; $s['cur']['answer'] = $ans; }
             }
+            return ['ok' => true];
+        });
+        out($res);
+    }
+
+    case 'shuffleDD': {   // re-place the Daily Doubles of a round that is not on the board right now
+        $r = (int)(isset($in['round']) ? $in['round'] : 0) - 1;
+        if (!isset($GAME['rounds'][$r])) out(['error' => 'bad round'], 400);
+        $gf = game_dir($gid) . '/game.json';
+        $res = mutate(STATE_FILE, default_state(), function (&$s) use ($r, $gf) {
+            if ($s['round'] === $r + 1) return ['error' => 'Not while this round is on the board.'];
+            $g = read_json($gf, null); if (!$g) return ['error' => 'Game not found.'];
+            place_dd($g['rounds'], $r);
+            file_put_contents($gf, json_encode($g, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
             return ['ok' => true];
         });
         out($res);
@@ -241,6 +259,22 @@ default:
                 'clue' => $it['clue'], 'answer' => $it['answer'], 'about' => (isset($it['about']) && is_array($it['about'])) ? $it['about'] : [], 'stage' => 'clue',
                 'openAt' => 0, 'openUntil' => 0, 'firstArr' => null, 'buzzes' => [], 'who' => null,
                 'tried' => [], 'answerStart' => 0, 'result' => null, 'winner' => null];
+            if (!empty($it['dd'])) { $s['cur']['dd'] = true; $s['cur']['ddPid'] = null; $s['cur']['wager'] = 0; $s['cur']['stage'] = 'ddwager'; }
+            return ['ok' => true];
+        });
+        out($res);
+    }
+
+    case 'ddSet': {   // Daily Double: host picks the player and enters their wager
+        $pid = (string)(isset($in['pid']) ? $in['pid'] : ''); $w = (int)(isset($in['wager']) ? $in['wager'] : 0);
+        $res = mutate(STATE_FILE, default_state(), function (&$s) use ($pid, $w) {
+            $c =& $s['cur'];
+            if (!$c || empty($c['dd']) || $c['stage'] !== 'ddwager') return ['error' => 'No Daily Double waiting for a wager.'];
+            $i = find_player($s, $pid); if ($i === null) return ['error' => 'Pick the player who chose it.'];
+            $top = (int)end($s['board']['values']);
+            $max = max((int)$s['players'][$i]['score'], $top);
+            if ($w < 5 || $w > $max) return ['error' => 'Wager must be between $5 and $' . $max . '.'];
+            $c['ddPid'] = $pid; $c['wager'] = $w; $c['stage'] = 'clue';
             return ['ok' => true];
         });
         out($res);
@@ -250,6 +284,7 @@ default:
         $res = mutate(STATE_FILE, default_state(), function (&$s) use ($now) {
             $c =& $s['cur'];
             if (!$c || !in_array($c['stage'], ['clue', 'open'], true)) return ['error' => 'Nothing to open'];
+            if (!empty($c['dd'])) { $c['stage'] = 'answering'; $c['who'] = $c['ddPid']; $c['answerStart'] = $now; return ['ok' => true]; }
             $c['stage'] = 'open'; $c['openAt'] = $now + OPEN_DELAY;
             $c['openUntil'] = $c['openAt'] + (int)$s['settings']['buzzSecs'];
             $c['buzzes'] = []; $c['firstArr'] = null; $c['who'] = null; $c['openN']++;
@@ -265,6 +300,12 @@ default:
             $c =& $s['cur'];
             if (!$c || $c['stage'] !== 'answering' || !$c['who']) return ['error' => 'Nobody is answering'];
             $i = find_player($s, $c['who']);
+            if (!empty($c['dd'])) {   // Daily Double: the wager is won or lost no matter what the penalty setting says
+                if ($i !== null) $s['players'][$i]['score'] += $right ? $c['wager'] : -$c['wager'];
+                $c['stage'] = 'revealed'; $c['result'] = $right ? 'right' : 'nobody'; $c['winner'] = $right ? $c['who'] : null; $c['ddWrong'] = !$right;
+                $s['used']["{$c['col']}-{$c['row']}"] = true;
+                return ['ok' => true];
+            }
             if ($right) {
                 if ($i !== null) $s['players'][$i]['score'] += $c['value'];
                 $c['stage'] = 'revealed'; $c['result'] = 'right'; $c['winner'] = $c['who'];

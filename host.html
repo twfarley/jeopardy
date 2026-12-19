@@ -108,6 +108,7 @@
   </div>
 
   <div class="card">
+    <label class="small" style="display:block;margin-bottom:6px"><input type="checkbox" id="autoDD" checked> Include Daily Doubles (one in Round 1, two in Round 2, placed at random; you can move them later in the host console)</label>
     <div id="check" class="small"></div>
     <div class="err" id="cErr"></div>
     <button class="go" id="create" style="width:100%;margin-top:6px;font-size:1.1rem">Create game</button>
@@ -219,8 +220,6 @@ function renderTabs() {
   const n = W.rounds.length;
   W.rounds.forEach((r, i) => { const b = el('button', 'tab' + (tab === i ? ' on' : ''), 'Round ' + (i + 1) + ' (' + r.length + '/6)'); b.onclick = () => { tab = i; renderTabs(); renderBoard(); }; t.appendChild(b); });
   const fb = el('button', 'tab' + (tab === n ? ' on' : ''), 'Final Jeopardy'); fb.onclick = () => { tab = n; renderTabs(); renderBoard(); }; t.appendChild(fb);
-  if (n === 2) { const a = el('button', '', '+ Add a third round'); a.title = 'Adds a Round 3 with $600-$3000 clues'; a.onclick = () => { W.rounds.push([]); tab = 2; saveDraft(); renderTabs(); renderBoard(); renderCheck(); }; t.appendChild(a); }
-  if (n === 3 && tab === 2) { const rm = el('button', 'bad', 'Remove Round 3'); rm.onclick = () => { if (confirm('Remove Round 3 and its categories?')) { W.rounds.pop(); tab = 2; saveDraft(); renderTabs(); renderBoard(); renderCheck(); } }; t.appendChild(rm); }
   $('roundPane').style.display = tab < n ? 'block' : 'none'; $('finalPane').style.display = tab === n ? 'block' : 'none';
 }
 function renderBoard() {
@@ -325,7 +324,7 @@ $('fAi').onclick = async () => {
 };
 $('create').onclick = async () => {
   $('cErr').textContent = ''; $('create').disabled = true;
-  const body = { title: W.title, date: W.date, final: W.final, rounds: W.rounds.map(r => ({ cols: r.map(c => ({ title: c.title, items: c.items })) })) };
+  const body = { autoDD: $('autoDD').checked, title: W.title, date: W.date, final: W.final, rounds: W.rounds.map(r => ({ cols: r.map(c => ({ title: c.title, items: c.items })) })) };
   const j = await post2('createGame', body);
   if (j.error) { $('cErr').textContent = j.error; renderCheck(); return; }
   localStorage.removeItem(draftKey());
