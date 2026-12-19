@@ -149,6 +149,7 @@
   <div class="card" id="cCode">
     <h2>Players join with</h2>
     <div class="code" id="code"></div>
+    <div id="pwLine" style="display:none;margin:4px 0">Password: <b id="pwShow" style="color:#ffcc33"></b></div>
     <div class="small">Players: open this on their phones:</div><div id="lnkPlay"></div>
     <div class="small" style="margin-top:6px">Screen-share this one (no answers shown):</div><div><a id="lnkBoard" target="_blank"></a></div>
   </div>
@@ -398,7 +399,7 @@ async function loop() {
 }
 H({ a: 'hostInfo' }).then(j => {
   if (j.error) { location.href = 'host.html'; return; }
-  info = j; buildRoundButtons(); $('sitRow').style.display = j.hasAbout ? 'block' : 'none'; $('gtitle').textContent = j.title + ' · ' + j.date; document.title = j.title + ' – host';
+  info = j; $('pwLine').style.display = j.pw ? 'block' : 'none'; $('pwShow').textContent = j.pw; buildRoundButtons(); $('sitRow').style.display = j.hasAbout ? 'block' : 'none'; $('gtitle').textContent = j.title + ' · ' + j.date; document.title = j.title + ' – host';
   initialSync(6).then(loop);
 });
 </script>

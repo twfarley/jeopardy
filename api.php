@@ -102,11 +102,16 @@ function view($s, $host) {
 switch ($a) {
 
 case 'gameInfo':
-    out(['ok' => true, 'title' => $GAME['title'], 'date' => $GAME['date'], 'host' => $GAME['host'], 'id' => $gid]);
+    out(['ok' => true, 'title' => $GAME['title'], 'date' => $GAME['date'], 'host' => $GAME['host'], 'id' => $gid, 'locked' => !empty($GAME['pw'])]);
 
 case 'join': {
     $name = clean_text(isset($in['name']) ? $in['name'] : '', 24);
     if ($name === '') out(['error' => 'Please enter a name'], 400);
+    if (!empty($GAME['pw'])) {   // password-protected game: wrong guesses are throttled per device address and game
+        $tk = 'pw|' . client_ip() . '|' . $gid;
+        if (throttle_hit($tk, 8, 600)) out(['error' => 'Too many wrong passwords. Wait a few minutes.', 'needPw' => true], 429);
+        if (!hash_equals((string)$GAME['pw'], (string)(isset($in['pw']) ? $in['pw'] : ''))) { throttle_fail($tk, 600); out(['error' => 'This game needs the right password.', 'needPw' => true], 403); }
+    }
     $res = mutate(STATE_FILE, default_state(), function (&$s) use ($name) {
         foreach ($s['players'] as $p) if (mb_strtolower($p['name']) === mb_strtolower($name)) return ['pid' => $p['id'], 'name' => $p['name']];
         if (count($s['players']) >= 30) return ['error' => 'Game is full'];
@@ -199,6 +204,7 @@ default:
         $hasAbout = false;
         foreach ($GAME['rounds'] as $r) foreach ($r['cols'] as $c) foreach ($c['items'] as $it) if (!empty($it['about'])) $hasAbout = true;
         out(['ok' => true, 'title' => $GAME['title'], 'date' => $GAME['date'], 'final' => $GAME['final'], 'hasAbout' => $hasAbout,
+             'pw' => isset($GAME['pw']) ? $GAME['pw'] : '', 'listed' => !isset($GAME['listed']) || !empty($GAME['listed']),
              'rounds' => array_map(function ($r) { return $r['name']; }, $GAME['rounds']),
              'game' => array_map(function ($r) { return ['name' => $r['name'], 'values' => $r['values'], 'cols' => $r['cols']]; }, $GAME['rounds'])]);
 

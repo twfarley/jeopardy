@@ -41,6 +41,7 @@
 <div id="join">
   <h1 id="gtitle">🎲 Jeopardy</h1>
   <input id="name" placeholder="Your name" maxlength="24" autocomplete="off">
+  <input id="pw" placeholder="Game password" maxlength="20" autocomplete="off" style="display:none">
   <button id="go">Join the game</button>
   <div id="err"></div>
 </div>
@@ -64,8 +65,9 @@ let sitKey = '';          // clue window where I was told to sit out
 const $ = id => document.getElementById(id);
 
 async function join(name) {
-  const j = await api({ a: 'join', name });
-  if (j.error) { $('err').textContent = j.error; return false; }
+  const j = await api({ a: 'join', name, pw: $('pw').value || localStorage.getItem('jg_pw_' + G) || '' });
+  if (j.error) { $('err').textContent = j.error; if (j.needPw) { $('pw').style.display = 'block'; localStorage.removeItem('jg_pw_' + G); } return false; }
+  if ($('pw').value) localStorage.setItem('jg_pw_' + G, $('pw').value);
   pid = j.pid; myName = j.name;
   localStorage.setItem('jg_pid_' + G, pid); localStorage.setItem('jg_name_' + G, myName);
   return true;
@@ -245,6 +247,7 @@ $('buzz').addEventListener('pointerdown', e => { e.preventDefault(); buzz(); });
 api({ a: 'gameInfo' }).then(j => {
   if (j.error) { $('join').style.display = 'flex'; $('err').textContent = j.error + ' Check the code.'; $('go').disabled = true; return; }
   $('gtitle').textContent = '🎲 ' + j.title; document.title = j.title;
+  if (j.locked && !localStorage.getItem('jg_pw_' + G)) $('pw').style.display = 'block';
   if (pid && myName) start(); else $('join').style.display = 'flex';
 });
 </script>

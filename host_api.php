@@ -224,7 +224,9 @@ case 'createGame': {
         for ($i = 0; $i < 5; $i++) $gid .= $al[random_int(0, strlen($al) - 1)];
         if (!is_dir(game_dir($gid))) break;
     }
-    $game = ['id' => $gid, 'title' => $title, 'date' => $date, 'created' => time(), 'host' => $h['name'], 'slug' => $h['slug'], 'rounds' => $rounds, 'final' => $final];
+    $pw = clean_text(isset($in['joinPassword']) ? $in['joinPassword'] : '', 20);
+    if ($pw !== '' && mb_strlen($pw) < 3) out(['error' => 'A join password needs at least 3 characters (or leave it empty).'], 400);
+    $game = ['id' => $gid, 'pw' => $pw, 'listed' => !isset($in['listed']) || !empty($in['listed']), 'title' => $title, 'date' => $date, 'created' => time(), 'host' => $h['name'], 'slug' => $h['slug'], 'rounds' => $rounds, 'final' => $final];
     ensure_dir(game_dir($gid));
     file_put_contents(game_dir($gid) . '/game.json', json_encode($game, JSON_UNESCAPED_UNICODE));
     mutate(host_file($h['slug']), [], function (&$x) use ($gid) { $x['games'][] = $gid; });

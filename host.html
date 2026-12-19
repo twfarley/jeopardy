@@ -120,6 +120,9 @@
   </div>
 
   <div class="card">
+    <label class="f">Join password (optional) - players must enter it to join this game</label>
+    <input type="text" id="joinPw" maxlength="20" placeholder="leave empty for no password" autocomplete="off">
+    <label class="small" style="display:block;margin:8px 0"><input type="checkbox" id="listed" checked> Show this game on the main page while it is active</label>
     <label class="small" style="display:block;margin-bottom:6px"><input type="checkbox" id="autoDD" checked> Include Daily Doubles (one in Round 1, two in Round 2, placed at random; you can move them later in the host console)</label>
     <div id="check" class="small"></div>
     <div class="err" id="cErr"></div>
@@ -216,7 +219,7 @@ function blankW() { return { title: '', date: today(), rounds: [[], []], final: 
 function saveDraft() { try { localStorage.setItem(draftKey(), JSON.stringify(W)); } catch (e) {} }
 function openWizard() {
   try { W = JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch (e) { W = null; }
-  if (!W || !W.rounds) W = blankW();
+  if (!W || !W.rounds) { W = blankW(); $('joinPw').value = ''; $('listed').checked = true; }
   $('wHost').textContent = HOST.name; $('wTitle').value = W.title; $('wDate').value = W.date;
   $('fCat').value = W.final.category; $('fClue').value = W.final.clue; $('fAns').value = W.final.answer;
   tab = 0; sugSeen = []; show('wiz'); renderTabs(); renderBoard(); loadSuggestions(true); renderCheck();
@@ -341,14 +344,14 @@ $('fAi').onclick = async () => {
 };
 $('create').onclick = async () => {
   $('cErr').textContent = ''; $('create').disabled = true;
-  const body = { autoDD: $('autoDD').checked, title: W.title, date: W.date, final: W.final, rounds: W.rounds.map(r => ({ cols: r.map(c => ({ title: c.title, items: c.items })) })) };
+  const body = { joinPassword: $('joinPw').value, listed: $('listed').checked, autoDD: $('autoDD').checked, title: W.title, date: W.date, final: W.final, rounds: W.rounds.map(r => ({ cols: r.map(c => ({ title: c.title, items: c.items })) })) };
   const j = await post2('createGame', body);
   if (j.error) { $('cErr').textContent = j.error; renderCheck(); return; }
   localStorage.removeItem(draftKey());
   $('dTitle').textContent = W.title; $('dCode').textContent = j.id; show('done');
   $('dConsole').onclick = () => location.href = 'console.html?g=' + j.id; $('dBoard').onclick = () => window.open('board.html?g=' + j.id, '_blank');
   $('dList').onclick = () => { show('dash'); loadDash(); };
-  $('dLinks').textContent = 'Join link for phones: ' + base + 'play.html?g=' + j.id;
+  $('dLinks').textContent = 'Join link for phones: ' + base + 'play.html?g=' + j.id + ($('joinPw').value ? '   ·   Password: ' + $('joinPw').value : '');
 };
 
 // ---------- start ----------

@@ -10,10 +10,16 @@
   .card h2{margin:0;font-size:1.3rem} .card p{margin:0;opacity:.85;flex:1;font-size:.95rem}
   input{font-size:1.5rem;padding:12px;border-radius:12px;border:0;text-align:center;text-transform:uppercase;letter-spacing:.2em;width:100%}
   button,a.btn{font-size:1.1rem;padding:13px;border:0;border-radius:12px;background:#ffcc33;color:#1a1a1a;font-weight:800;cursor:pointer;text-align:center;text-decoration:none;display:block}
+  .g{display:block;background:#1c2f9c;border-radius:14px;padding:12px 14px;color:#fff;text-decoration:none}
+  .g b{display:block;font-size:1.05rem} .g span{opacity:.8;font-size:.85rem} .g i{float:right;font-style:normal;font-size:.75rem;background:#ffcc33;color:#1a1a1a;border-radius:8px;padding:2px 8px;font-weight:800}
 </style></head><body>
 <div class="wrap">
   <h1>🎲 JEOPARDY</h1>
   <p class="sub">Phones as buzzers. Your questions. Your game night.</p>
+  <div id="live" style="display:none;margin-bottom:18px">
+    <h2 style="margin:0 0 8px;font-size:1.05rem;letter-spacing:.1em;color:#ffcc33">GAMES HAPPENING NOW</h2>
+    <div id="liveList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px"></div>
+  </div>
   <div class="cards">
     <div class="card"><h2>▶ Play</h2><p>Got a game code from your host? Enter it and grab the buzzer.</p>
       <input id="code" maxlength="5" placeholder="CODE" autocomplete="off"><button id="join">Join game</button></div>
@@ -27,4 +33,14 @@
 const go = () => { const c = document.getElementById('code').value.trim().toUpperCase(); if (c) location.href = 'play.html?g=' + encodeURIComponent(c); };
 document.getElementById('join').onclick = go;
 document.getElementById('code').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function live() {
+  try {
+    const j = await (await fetch('lobby_api.php', { method: 'POST', body: '{}' })).json();
+    const box = document.getElementById('liveList'); const gs = j.games || [];
+    document.getElementById('live').style.display = gs.length ? 'block' : 'none';
+    box.innerHTML = gs.map(g => '<a class="g" href="play.html?g=' + encodeURIComponent(g.code) + '"><i>' + (g.status === 'lobby' ? 'JOINING' : g.status === 'final' ? 'FINAL' : 'IN PLAY') + '</i><b>' + esc(g.title) + (g.locked ? ' 🔒' : '') + '</b><span>Host: ' + esc(g.host) + ' · ' + g.players + ' player' + (g.players === 1 ? '' : 's') + '</span></a>').join('');
+  } catch (e) {}
+}
+live(); setInterval(live, 15000);
 </script></body></html>
