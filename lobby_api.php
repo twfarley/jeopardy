@@ -3,6 +3,8 @@
 require_once __DIR__ . '/lib.php';
 const ACTIVE_HOURS = 4;
 $root = data_root() . '/games';
+$cache = data_root() . '/lobby_cache.json';   // many people have the landing page open: scan the games at most every 10 seconds
+if (is_file($cache) && time() - filemtime($cache) < 10) { echo file_get_contents($cache); exit; }
 $out = [];
 if (is_dir($root)) foreach (scandir($root) as $d) {
     if ($d[0] === '.' || !is_dir("$root/$d") || !is_file("$root/$d/game.json")) continue;
@@ -17,4 +19,6 @@ if (is_dir($root)) foreach (scandir($root) as $d) {
     $out[] = ['code' => $g['id'], 'title' => $g['title'], 'host' => $g['host'], 'players' => $st ? count($st['players']) : 0, 'status' => $status, 'locked' => !empty($g['pw']), 'last' => $last];
 }
 usort($out, function ($a, $b) { return $b['last'] <=> $a['last']; });
-out(['ok' => true, 'games' => array_map(function ($x) { unset($x['last']); return $x; }, array_slice($out, 0, 30))]);
+$res = ['ok' => true, 'games' => array_map(function ($x) { unset($x['last']); return $x; }, array_slice($out, 0, 30))];
+@file_put_contents($cache, json_encode($res, JSON_UNESCAPED_UNICODE), LOCK_EX);
+out($res);

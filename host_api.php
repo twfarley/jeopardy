@@ -230,6 +230,7 @@ case 'createGame': {
     ensure_dir(game_dir($gid));
     file_put_contents(game_dir($gid) . '/game.json', json_encode($game, JSON_UNESCAPED_UNICODE));
     mutate(host_file($h['slug']), [], function (&$x) use ($gid) { $x['games'][] = $gid; });
+    @unlink(data_root() . '/lobby_cache.json');
     out(['ok' => true, 'id' => $gid]);
 }
 

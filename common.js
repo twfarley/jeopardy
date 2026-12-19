@@ -9,11 +9,21 @@ async function post(url, body) {
   try { return await r.json(); } catch (e) { return { error: 'Server error' }; }
 }
 const api = body => post('api.php', Object.assign({ g: G }, body));                                   // game actions (players, board)
-const H = body => api(Object.assign({ t: HOST ? HOST.token : '' }, body));                              // game actions as host
+const H = body => api(Object.assign({ t: HOST ? HOST.token : '' }, body)).then(r => { if (window.onHostAct) window.onHostAct(); return r; });                              // game actions as host
 const HA = body => post('host_api.php', Object.assign({ h: HOST ? HOST.slug : '', t: HOST ? HOST.token : '' }, body)); // account / wizard actions
 
 function snow() { return Date.now() / 1000 + clock.off; }
 
+// How long to wait before the next poll: fast while a clue is live, slow when nothing is happening (saves the web host's I/O).
+function pollMs(S, role) {
+  if (document.hidden) return 3000;
+  if (!S || !S.round) return 2000;
+  if (S.final) return 700;
+  const c = S.cur;
+  if (!c) return 1000;
+  if (c.stage === 'revealed') return 700;
+  return c.stage === 'open' || c.stage === 'answering' ? 350 : 450;
+}
 async function fetchState(asHost) {
   const t0 = Date.now() / 1000;
   const j = await api(asHost && HOST ? { a: 'state', t: HOST.token } : { a: 'state' });

@@ -374,6 +374,8 @@ function renderClue() {
   $('reveal').disabled = c.stage === 'revealed';
   $('cedit').style.display = (c.stage === 'clue' || c.stage === 'ddwager') ? 'inline-block' : 'none';
 }
+let pollTimer = null;
+window.onHostAct = () => { if (pollTimer) { clearTimeout(pollTimer); pollTimer = setTimeout(loop, 60); } };   // refresh right after any button press
 async function loop() {
   try {
     S = await fetchState(true);
@@ -398,7 +400,7 @@ async function loop() {
       $('pen').checked = !!s.penalty; $('sit').checked = s.sitOut !== false;
     }
   } catch (e) {}
-  setTimeout(loop, 400);
+  pollTimer = setTimeout(loop, S && S.round ? Math.max(pollMs(S), 400) : 1500);
 }
 H({ a: 'hostInfo' }).then(j => {
   if (j.error) { location.href = 'host.html'; return; }

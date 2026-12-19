@@ -93,7 +93,7 @@ async function loop() {
     if (mine && mine.name !== myName) { myName = mine.name; localStorage.setItem('jg_name_' + G, myName); $('me').textContent = myName; }
     render();
   } catch (e) {}
-  setTimeout(loop, 350);
+  setTimeout(loop, pollMs(S));
 }
 
 function windowKey(c) { return c.id + ':' + c.openN; }

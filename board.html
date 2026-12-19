@@ -85,7 +85,7 @@ api({ a: 'gameInfo' }).then(j => { if (j && j.title) { gameTitle = j.title.toUpp
 
 async function loop() {
   try { S = await fetchState(); render(); } catch (e) {}
-  setTimeout(loop, 300);
+  setTimeout(loop, pollMs(S));
 }
 initialSync(6).then(loop);
 

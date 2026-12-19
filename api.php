@@ -12,8 +12,14 @@ $a = isset($in['a']) ? (string)$in['a'] : '';
 $gid = strtoupper(isset($in['g']) ? (string)$in['g'] : '');
 $now = microtime(true);
 if ($a === 'time') out(['now' => $now]);
-$GAME = load_game($gid);
-if (!$GAME) out(['error' => 'No game with that code.'], 404);
+if ($a === 'state' && empty($in['t'])) {   // the most frequent request (every phone, every second): only check the game exists
+    $gd = game_dir($gid);
+    if (!$gd || !is_file($gd . '/game.json')) out(['error' => 'No game with that code.'], 404);
+    $GAME = [];
+} else {
+    $GAME = load_game($gid);
+    if (!$GAME) out(['error' => 'No game with that code.'], 404);
+}
 define('STATE_FILE', game_dir($gid) . '/state.json');
 define('FINAL_FILE', game_dir($gid) . '/final.json');
 
@@ -23,6 +29,7 @@ function default_state() {
 }
 function is_host($in) {
     global $GAME;
+    if (empty($in['t']) || empty($GAME['slug'])) return false;
     $h = load_host($GAME['slug']);
     return $h && hash_equals(host_token($h), (string)(isset($in['t']) ? $in['t'] : ''));
 }
@@ -241,6 +248,7 @@ default:
             $g['listed'] = $on; if ($on) $g['activated'] = time();
             file_put_contents($gf, json_encode($g, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
         });
+        @unlink(data_root() . '/lobby_cache.json');
         out(['ok' => true, 'listed' => $on]);
     }
 

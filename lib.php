@@ -46,9 +46,10 @@ function read_json($file, $default = null) {
     return is_array($d) ? $d : $default;
 }
 function secret() {
+    static $cached = null; if ($cached !== null) return $cached;
     $f = data_root() . '/secret.key';
     if (!is_file($f)) @file_put_contents($f, bin2hex(random_bytes(32)));
-    return trim((string)file_get_contents($f));
+    return $cached = trim((string)file_get_contents($f));
 }
 function slugify($name) {
     $s = strtolower(trim($name));
