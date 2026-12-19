@@ -23,7 +23,7 @@ phones as buzzers. No database. Needs PHP 7.0+ with curl (curl only for AI seedi
 - Game folders are named with an unguessable suffix. Passwords are stored with `password_hash`.
 
 ## Question bank
-`bank/bank.json` holds ~4,500 categories and ~700 Final Jeopardy clues built from the J! Archive dataset
+`bank/bank.json` (the source; `tools/shard_bank.py` splits it into the small `bank/sNN.json` files and `bank/finals.json` that the site actually reads) holds ~4,500 categories and ~700 Final Jeopardy clues built from the J! Archive dataset
 (https://github.com/jwolle1/jeopardy_clue_dataset) with `tools/build_bank.py`. The clues belong to Jeopardy Productions / Sony;
 the site is intended for private, non-commercial family and friends use.
 

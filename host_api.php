@@ -11,11 +11,8 @@ function need_auth($in) {
     if (!$h || !hash_equals(host_token($h), (string)(isset($in['t']) ? $in['t'] : ''))) out(['error' => 'Please log in again.', 'auth' => false], 401);
     return $h;
 }
-function load_bank() {
-    static $b = null;
-    if ($b === null) $b = read_json(__DIR__ . '/bank/bank.json', ['categories' => [], 'finals' => []]);
-    return $b;
-}
+// The bank is split into small files (see tools/shard_bank.py) so a request reads ~60 KB, not the whole 2.8 MB.
+function bank_files() { $f = glob(__DIR__ . '/bank/s[0-9][0-9].json'); sort($f); return $f ? $f : []; }
 function bank_cat($c) {
     $clues = [];
     foreach ($c['c'] as $p) $clues[] = ['clue' => $p[0], 'answer' => $p[1]];
@@ -128,10 +125,13 @@ case 'listGames': {
 case 'bankSuggest': {
     need_auth($in);
     $n = max(1, min(24, (int)(isset($in['n']) ? $in['n'] : 12)));
-    $b = load_bank(); $cats = $b['categories'];
+    $files = bank_files(); shuffle($files);
     $ex = isset($in['exclude']) && is_array($in['exclude']) ? array_flip(array_map('strval', $in['exclude'])) : [];
-    shuffle($cats); $res = [];
-    foreach ($cats as $c) { if (isset($ex['b' . $c['i']])) continue; $res[] = bank_cat($c); if (count($res) >= $n) break; }
+    $res = [];
+    foreach (array_slice($files, 0, 4) as $f) {       // a random file or two is plenty
+        $cats = read_json($f, []); shuffle($cats);
+        foreach ($cats as $c) { if (isset($ex['b' . $c['i']])) continue; $res[] = bank_cat($c); if (count($res) >= $n) break 2; }
+    }
     out(['ok' => true, 'categories' => $res]);
 }
 
@@ -141,7 +141,7 @@ case 'bankSearch': {
     $toks = preg_split('/[^a-z0-9]+/', $q, -1, PREG_SPLIT_NO_EMPTY);
     if (!$toks) out(['ok' => true, 'categories' => []]);
     $scored = [];
-    foreach (load_bank()['categories'] as $c) {
+    foreach (bank_files() as $bf) foreach (read_json($bf, []) as $c) {   // one small file at a time
         $title = strtolower($c['t']); $text = $title; foreach ($c['c'] as $p) $text .= ' ' . strtolower($p[0] . ' ' . $p[1]);
         $score = 0;
         foreach ($toks as $t) {
@@ -157,7 +157,7 @@ case 'bankSearch': {
 
 case 'bankFinals': {
     need_auth($in);
-    $f = load_bank()['finals']; shuffle($f); $res = [];
+    $f = read_json(__DIR__ . '/bank/finals.json', []); shuffle($f); $res = [];
     foreach (array_slice($f, 0, 6) as $x) $res[] = ['category' => $x['t'], 'clue' => $x['c'], 'answer' => $x['a']];
     out(['ok' => true, 'finals' => $res]);
 }

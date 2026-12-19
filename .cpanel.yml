@@ -7,6 +7,4 @@ deployment:
     - /bin/mkdir -p $DEPLOYPATH/bank
     - /bin/cp index.html host.html console.html board.html play.html common.js $DEPLOYPATH
     - /bin/cp api.php host_api.php lobby_api.php lib.php config.php $DEPLOYPATH
-    - /bin/cp bank/bank.json $DEPLOYPATH/bank/
-    - /bin/chmod 755 $DEPLOYPATH $DEPLOYPATH/bank
-    - /bin/chmod 644 $DEPLOYPATH/*.html $DEPLOYPATH/*.js $DEPLOYPATH/*.php $DEPLOYPATH/bank/bank.json
+    - /bin/cp bank/s*.json bank/finals.json $DEPLOYPATH/bank/
