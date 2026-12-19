@@ -1,0 +1,567 @@
+{
+ "title": "Family Thanksgiving Jeopardy 2026",
+ "date": "2026-11-26",
+ "rounds": [
+  {
+   "name": "First Round",
+   "cols": [
+    {
+     "title": "Pokémon",
+     "items": [
+      {
+       "clue": "This yellow Electric-type is Ash's best friend and the most famous Pokémon of all",
+       "answer": "Pikachu"
+      },
+      {
+       "clue": "You throw this red-and-white ball to catch a wild Pokémon",
+       "answer": "A Pokéball"
+      },
+      {
+       "clue": "Charmander, Squirtle and this Grass-type with a plant bulb on its back are the three Kanto starters",
+       "answer": "Bulbasaur"
+      },
+      {
+       "clue": "This huge, sleepy Pokémon loves to nap and block roads",
+       "answer": "Snorlax"
+      },
+      {
+       "clue": "This fluffy brown Pokémon can evolve into Vaporeon, Jolteon, Flareon and more",
+       "answer": "Eevee"
+      }
+     ]
+    },
+    {
+     "title": "Minecraft",
+     "items": [
+      {
+       "clue": "This green mob sneaks up on you and goes \"Sssss... BOOM!\"",
+       "answer": "A Creeper"
+      },
+      {
+       "clue": "You can tame a wild wolf into a dog by feeding it this item",
+       "answer": "Bones"
+      },
+      {
+       "clue": "You light an obsidian portal to reach this fiery dimension",
+       "answer": "The Nether"
+      },
+      {
+       "clue": "This tall, dark mob teleports around and drops Ender Pearls",
+       "answer": "An Enderman"
+      },
+      {
+       "clue": "You must defeat this boss, found in The End, to roll the game's credits",
+       "answer": "The Ender Dragon"
+      }
+     ]
+    },
+    {
+     "title": "Zelda",
+     "items": [
+      {
+       "clue": "In The Legend of Zelda, the hero you play is named this (not Zelda!)",
+       "answer": "Link"
+      },
+      {
+       "clue": "This is the name of the kingdom where most Zelda games take place",
+       "answer": "Hyrule"
+      },
+      {
+       "clue": "In Zelda games, these colorful gems are the money you collect",
+       "answer": "Rupees"
+      },
+      {
+       "clue": "This main villain, a pig-like beast in many games, is called this in his human form",
+       "answer": "Ganondorf"
+      },
+      {
+       "clue": "The Triforce has three pieces: Power, Wisdom and this",
+       "answer": "Courage"
+      }
+     ]
+    },
+    {
+     "title": "Star Wars",
+     "items": [
+      {
+       "clue": "Jedi fight with this glowing laser sword",
+       "answer": "A lightsaber"
+      },
+      {
+       "clue": "This tall, furry Wookiee is Han Solo's loyal co-pilot",
+       "answer": "Chewbacca"
+      },
+      {
+       "clue": "Luke Skywalker grew up on this desert planet with two suns",
+       "answer": "Tatooine"
+      },
+      {
+       "clue": "Han Solo's famous ship made the Kessel Run in less than 12 parsecs",
+       "answer": "The Millennium Falcon"
+      },
+      {
+       "clue": "On The Mandalorian, the little green character fans call \"Baby Yoda\" has this real name",
+       "answer": "Grogu"
+      }
+     ]
+    },
+    {
+     "title": "Thanksgiving",
+     "items": [
+      {
+       "clue": "This Founding Father suggested the Turkey as the National Bird",
+       "answer": "Benjamin Franklin"
+      },
+      {
+       "clue": "This Thanksgiving staple was curiously absent at the 1621 Plymouth feast",
+       "answer": "Turkey"
+      },
+      {
+       "clue": "This tart red accoutrement is often served alongside turkey",
+       "answer": "Cranberry sauce"
+      },
+      {
+       "clue": "In 1620, the Pilgrims sailed to America on this ship",
+       "answer": "The Mayflower"
+      },
+      {
+       "clue": "This character made his Macy’s Thanksgiving Day Parade debut in 1932 as a 121/2-foot-tall air-inflated balloon,",
+       "answer": "Felix the Cat"
+      }
+     ]
+    },
+    {
+     "title": "Animal Records",
+     "items": [
+      {
+       "clue": "At 18 feet in height, this tallest mammal could easily peek in a second-story window",
+       "answer": "a giraffe"
+      },
+      {
+       "clue": "The longest & highest jump compared to body size is made by this itchy pet pest",
+       "answer": "a flea"
+      },
+      {
+       "clue": "Blue whales ages are measured by counting the rings in this",
+       "answer": "ear wax"
+      },
+      {
+       "clue": "The longest tail of any feline, over 3 1/2 feet, belongs to the snow species of this",
+       "answer": "a leopard"
+      },
+      {
+       "clue": "Growing more than 10 feet long & weighing more than 350 pounds, this Asiatic monster is the world's largest lizard",
+       "answer": "a komodo dragon"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Second Round",
+   "cols": [
+    {
+     "title": "All About Tommy",
+     "items": [
+      {
+       "clue": "Tommy's favorite Marvel hero debuted in Amazing Fantasy #15 in 1962",
+       "answer": "Who is Spider-Man?",
+       "about": [
+        "tommy"
+       ]
+      },
+      {
+       "clue": "Tommy's favorite Dodger broke baseball's color barrier in 1947 wearing this number, retired league-wide in 1997",
+       "answer": "What is 42?",
+       "about": [
+        "tommy"
+       ]
+      },
+      {
+       "clue": "Tommy's favorite Dodgers memory is the 2020 World Series title, won in six games over this team",
+       "answer": "Who are the Tampa Bay Rays?",
+       "about": [
+        "tommy"
+       ]
+      },
+      {
+       "clue": "In Tommy's favorite movie, the Dude's drink of choice, which he calls a 'Caucasian'",
+       "answer": "What is a White Russian?",
+       "about": [
+        "tommy"
+       ]
+      },
+      {
+       "clue": "Tommy's favorite band, from Mesa, Arizona, retitled their 2001 album with its own name after 9/11",
+       "answer": "What is Jimmy Eat World?",
+       "about": [
+        "tommy"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Music",
+     "items": [
+      {
+       "clue": "Grammy's favorite band, formed in Boston in 1970, is fronted by Steven Tyler",
+       "answer": "What is Aerosmith?",
+       "about": [
+        "grammy",
+        "debra"
+       ]
+      },
+      {
+       "clue": "Kristin's favorite musician led a trio with 'Five' in its name, even though it had only three members",
+       "answer": "Who is Ben Folds?",
+       "about": [
+        "kristin"
+       ]
+      },
+      {
+       "clue": "Theo's favorite Black Sabbath song, 'Iron Man', comes from this 1970 album",
+       "answer": "What is Paranoid?",
+       "about": [
+        "theo"
+       ]
+      },
+      {
+       "clue": "David's favorite musician, a Kentucky native, swept the 2015 CMA Awards with the album Traveller",
+       "answer": "Who is Chris Stapleton?",
+       "about": [
+        "david"
+       ]
+      },
+      {
+       "clue": "Levi's favorite song, Song of Storms, was written by this Nintendo composer who also created the Zelda main theme",
+       "answer": "Who is Koji Kondo?",
+       "about": [
+        "levi"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Born That Year",
+     "items": [
+      {
+       "clue": "Prior to 2020, the year Ollie was born, the Dodgers hadn't won a World Series since this year.",
+       "answer": "What is 1988?",
+       "about": [
+        "ollie"
+       ]
+      },
+      {
+       "clue": "Levi was born in this year, when Star Wars came back to theaters with this film",
+       "answer": "What is 2015?",
+       "about": [
+        "levi"
+       ]
+      },
+      {
+       "clue": "In 2018, the year Theo was born, this Queen biopic was released",
+       "answer": "What is Bohemian Rhapsody?",
+       "about": [
+        "theo"
+       ]
+      },
+      {
+       "clue": "Dirty Dancing hit theaters in the year this family member was born",
+       "answer": "Who is Justine?",
+       "about": [
+        "justine"
+       ]
+      },
+      {
+       "clue": "The year Debra was born, this mission turned a Moon mission into a 'successful failure'",
+       "answer": "What is Apollo 13?",
+       "about": [
+        "grammy",
+        "debra"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Travel",
+     "items": [
+      {
+       "clue": "This state has a city that was founded by Spain in 1565",
+       "answer": "What is Florida?",
+       "about": [
+        "theo",
+        "justine"
+       ]
+      },
+      {
+       "clue": "This Indonesian island is nicknamed the 'Island of the Gods'",
+       "answer": "What is Bali?",
+       "about": [
+        "david"
+       ]
+      },
+      {
+       "clue": "This country's bullet train opened in 1964, just before the Tokyo Olympics",
+       "answer": "What is Japan?",
+       "about": [
+        "tommy",
+        "kristin",
+        "ollie",
+        "levi"
+       ]
+      },
+      {
+       "clue": "This South Pacific country is known to the Māori as Aotearoa, 'land of the long white cloud'",
+       "answer": "What is New Zealand?",
+       "about": [
+        "tommy",
+        "justine"
+       ]
+      },
+      {
+       "clue": "This sea, whose name means 'middle of the land' in Latin",
+       "answer": "What is the Mediterranean?",
+       "about": [
+        "grampy",
+        "tom",
+        "grammy",
+        "debra"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Food",
+     "items": [
+      {
+       "clue": "Debra's favorite color is the same as this delicious kind of apple",
+       "answer": "What is a Red?",
+       "about": [
+        "grammy",
+        "debra"
+       ]
+      },
+      {
+       "clue": "David's favorite dessert is the pie whose filling comes from this orange gourd",
+       "answer": "What is a pumpkin pie?",
+       "about": [
+        "david"
+       ]
+      },
+      {
+       "clue": "Grampy and Ollie both pick this frozen treat as their favorite dessert",
+       "answer": "What is ice cream?",
+       "about": [
+        "ollie",
+        "grampy",
+        "tom"
+       ]
+      },
+      {
+       "clue": "Justine's favorite Thanksgiving dish tops sweet potatoes with a candy first made from the sap of this marsh plant",
+       "answer": "What is the mallow (marshmallow plant)?",
+       "about": [
+        "justine"
+       ]
+      },
+      {
+       "clue": "Kristin's favorite restaurant serves what is widely recognized as a Swiss tradition involving melted cheeses made with varieties such as Raclette and Gruyère",
+       "answer": "What is a fondue?",
+       "about": [
+        "kristin"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Farley",
+     "items": [
+      {
+       "clue": "This dessert, often made on camping trips, primarily consists of buttered sandwich bread, fruit filling, and powdered sugar",
+       "answer": "What is a Farley Pie?"
+      },
+      {
+       "clue": "Farley is the sheepdog of the Patterson family in this Canadian comic strip that ran from 1979 to 2008",
+       "answer": "What is For Better or For Worse?"
+      },
+      {
+       "clue": "In the 1995 comedy Tommy Boy, Chris Farley's co-star is this former SNL castmate",
+       "answer": "Who is David Spade?",
+       "about": [
+        "tommy"
+       ]
+      },
+      {
+       "clue": "Farleigh Hungerford Castle, also called Farley Castle, stands about nine miles from this Roman-founded city in Southwest England",
+       "answer": "What is Bath?"
+      },
+      {
+       "clue": "In 1870 Gunther Farley and two brothers founded this candy company, which merged with a smaller family firm in 1891 to become Farley Candy Company",
+       "answer": "What is the Gunther Chocolate Company?"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Third Round",
+   "cols": [
+    {
+     "title": "Thanksgiving",
+     "items": [
+      {
+       "clue": "In 1863 this president declared a national day of Thanksgiving to be held in November",
+       "answer": "Lincoln"
+      },
+      {
+       "clue": "This department store's beloved Thanksgiving Day parade has been floating through New York City since 1924",
+       "answer": "Macy's"
+      },
+      {
+       "clue": "Legend has it that in 1705, the Connecticut town of Colchester postponed its Thanksgiving feast for a week due to a molasses shortage, an ingredient in this Thanksgiving staple",
+       "answer": "pumpkin pie"
+      },
+      {
+       "clue": "One of the 2 NFL teams that traditionally hold games on Thanksgiving Day",
+       "answer": "the Detroit Lions or the Dallas Cowboys"
+      },
+      {
+       "clue": "Since 1957 this country has been celebrating Thanksgiving on the second Monday in October",
+       "answer": "Canada"
+      }
+     ]
+    },
+    {
+     "title": "Boomer Bits",
+     "items": [
+      {
+       "clue": "This British band made its US TV debut on The Ed Sullivan Show in February 1964",
+       "answer": "The Beatles"
+      },
+      {
+       "clue": "In July 1969, this astronaut became the first person to step onto the Moon",
+       "answer": "Neil Armstrong"
+      },
+      {
+       "clue": "About 400,000 people turned up for this 1969 music festival held on a dairy farm in upstate New York",
+       "answer": "Woodstock"
+      },
+      {
+       "clue": "In 1966 this NBC sci-fi series began its original run",
+       "answer": "Star Trek"
+      },
+      {
+       "clue": "Ford introduced this \"pony car\" at the 1964 New York World's Fair",
+       "answer": "The Mustang"
+      }
+     ]
+    },
+    {
+     "title": "Gen X Flashback",
+     "items": [
+      {
+       "clue": "In this 1982 Spielberg film, a boy lures an alien out of hiding with Reese's Pieces",
+       "answer": "E.T. the Extra-Terrestrial"
+      },
+      {
+       "clue": "MTV's very first music video, on August 1, 1981, was this song by The Buggles",
+       "answer": "\"Video Killed the Radio Star\""
+      },
+      {
+       "clue": "Hungarian professor Ernő Rubik invented this twisty puzzle in 1974; it became a worldwide craze in the early 1980s",
+       "answer": "Rubik's Cube"
+      },
+      {
+       "clue": "Sony's 1979 portable cassette player let you take your music anywhere, and it gave Gen X its soundtrack on the go",
+       "answer": "The Walkman"
+      },
+      {
+       "clue": "This 1982 album by Michael Jackson is often cited as the best-selling album ever",
+       "answer": "Thriller"
+      }
+     ]
+    },
+    {
+     "title": "Millennial Moments",
+     "items": [
+      {
+       "clue": "This 2006 Disney Channel movie starred Zac Efron and Vanessa Hudgens as Troy and Gabriella",
+       "answer": "High School Musical"
+      },
+      {
+       "clue": "This website was launched from a Harvard dorm room in 2004",
+       "answer": "Facebook"
+      },
+      {
+       "clue": "In 2002, Kelly Clarkson won the very first season of this TV singing competition",
+       "answer": "American Idol"
+      },
+      {
+       "clue": "In the US, this book carries this different title than the UK's \"Philosopher's Stone\"",
+       "answer": "Harry Potter and the Sorcerer's Stone"
+      },
+      {
+       "clue": "Niantic's augmented-reality game, released in July 2016, sent millions of people outside to catch creatures",
+       "answer": "Pokémon Go"
+      }
+     ]
+    },
+    {
+     "title": "Sitcom Favorites",
+     "items": [
+      {
+       "clue": "This sitcom's theme song is subtitled \"Where Everybody Knows Your Name\"",
+       "answer": "Cheers"
+      },
+      {
+       "clue": "Brett Goldstein stars as foulmouthed soccer star & coach Roy Kent on this comedy",
+       "answer": "Ted Lasso"
+      },
+      {
+       "clue": "Luring over 100 million viewers in 1983, this series signed off with \"Goodbye, Farewell and Amen\"",
+       "answer": "M*A*S*H"
+      },
+      {
+       "clue": "\"Threat Level Midnight\" & \"The Michael Scott Paper Company\" are episodes of this sitcom",
+       "answer": "The Office"
+      },
+      {
+       "clue": "Jacksonville Jaguars fan Jason Mendoza is a supporting character on this NBC sitcom",
+       "answer": "The Good Place"
+      }
+     ]
+    },
+    {
+     "title": "Quote That Movie",
+     "items": [
+      {
+       "clue": "Russell Crowe: \"At my signal, unleash hell.\"",
+       "answer": "Gladiator"
+      },
+      {
+       "clue": "Val Kilmer: \"I'm your huckleberry.\"",
+       "answer": "Tombstone"
+      },
+      {
+       "clue": "John Goodman: \"You're out of your element, Donny.\"",
+       "answer": "The Big Lebowski"
+      },
+      {
+       "clue": "Tim Robbins: \"Get busy livin', or get busy dyin'.\"",
+       "answer": "The Shawshank Redemption"
+      },
+      {
+       "clue": "Robert Guillaume: \"The past can hurt. But the way I see it, you can either run from it or learn from it.\"",
+       "answer": "The Lion King"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "final": {
+  "category": "National Parks",
+  "clue": "In January 2013, Pinnacles was upgraded from a national monument to the nation's 59th national park when this U.S. President signed the bill.",
+  "answer": "Barack Obama"
+ }
+}

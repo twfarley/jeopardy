@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeopardy – Board</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1b6b;color:#fff;overflow:hidden}
+  #wrap{display:flex;flex-direction:column;height:100%}
+  header{text-align:center;padding:8px;background:#06103d;font-size:1.3rem;font-weight:800;letter-spacing:.08em}
+  #main{flex:1;position:relative;padding:8px;min-height:0}
+  #grid{display:grid;gap:6px;height:100%}
+  .cat{background:#1c2f9c;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;text-transform:uppercase;font-size:clamp(.8rem,1.9vw,1.7rem);padding:6px}
+  .tile{background:#1c2f9c;color:#ffcc33;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(1.4rem,4vw,3.4rem)}
+  .tile.used{background:#0b1b6b}
+  .tile.none{background:transparent}
+  #scores{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px;background:#06103d}
+  .chip{background:#1c2f9c;border-radius:10px;padding:6px 14px;text-align:center;min-width:110px}
+  .chip .n{font-size:1rem}
+  .chip .s{font-size:1.5rem;font-weight:800;color:#ffcc33}
+  .chip .s.neg{color:#ff8080}
+  .chip.hot{outline:4px solid #ffcc33}
+  #clue{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:#0b1b6b}
+  #clue.show{display:flex}
+  #ctitle{opacity:.85;text-transform:uppercase;letter-spacing:.12em;font-size:clamp(1rem,2.2vw,1.8rem)}
+  #cval{color:#ffcc33;font-weight:800;font-size:clamp(1.4rem,3vw,2.4rem);margin-bottom:14px}
+  #ctext{font-weight:800;line-height:1.2;max-width:1100px;font-size:clamp(1.8rem,5vw,4rem)}
+  #cans{margin-top:26px;color:#ffcc33;font-weight:800;font-size:clamp(1.6rem,4.2vw,3.2rem)}
+  #status{margin-top:24px;font-size:clamp(1.3rem,3vw,2.4rem);font-weight:800;min-height:1.4em}
+  #bar{width:min(900px,80%);height:16px;background:#06103d;border-radius:8px;margin-top:14px;overflow:hidden}
+  #fill{height:100%;width:0;background:#1fa84f}
+  #final{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:#0b1b6b;gap:12px}
+  #final.show{display:flex}
+  #fhead{color:#ff8a3d;font-weight:900;letter-spacing:.15em;font-size:clamp(1.2rem,2.6vw,2.2rem)}
+  #fcat{font-weight:900;text-transform:uppercase;font-size:clamp(2rem,6vw,5rem)}
+  #fclue{font-weight:800;line-height:1.2;max-width:1100px;font-size:clamp(1.6rem,4.4vw,3.6rem)}
+  #fstat{font-size:clamp(1.1rem,2.6vw,2rem);font-weight:700;min-height:1.4em}
+  #fspot{background:#06103d;border-radius:16px;padding:14px 22px;max-width:900px;width:92%}
+  #fspot img{background:#fff;border-radius:10px;max-width:100%;max-height:34vh}
+  #fspot .nm{font-size:clamp(1.4rem,3vw,2.4rem);font-weight:800;color:#ffcc33}
+  #fans{color:#7dffaa;font-weight:900;font-size:clamp(1.6rem,4vw,3.2rem)}
+  #lobby{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:20px}
+  #lobby.show{display:flex}
+  #lobby .url{font-size:clamp(1.4rem,4vw,3rem);color:#ffcc33;font-weight:800;word-break:break-all}
+  #roster{font-size:1.4rem;max-width:900px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header id="hdr">🎲 JEOPARDY</header>
+  <div id="main">
+    <div id="grid"></div>
+    <div id="lobby"><div style="font-size:2rem;font-weight:800">Grab your phone and join to buzz in:</div><div class="url" id="joinurl"></div><div style="font-size:1.6rem">Game code: <b id="gcode" style="color:#ffcc33;letter-spacing:.2em;font-size:2.6rem"></b></div><div id="roster"></div></div>
+    <div id="final"><div id="fhead">FINAL JEOPARDY</div><div id="fcat"></div><div id="fclue"></div><div id="fstat"></div><div id="bar2" style="width:min(900px,80%);height:16px;background:#06103d;border-radius:8px;overflow:hidden"><div id="fill2" style="height:100%;width:0;background:#ff8a3d"></div></div><div id="fspot" style="display:none"></div><div id="fans"></div></div>
+    <div id="clue"><div id="ctitle"></div><div id="cval"></div><div id="ctext"></div><div id="status"></div><div id="bar"><div id="fill"></div></div><div id="cans"></div></div>
+  </div>
+  <div id="scores"></div>
+</div>
+<script src="common.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let spotKey = '', spotData = null, finBeeped = false, spotSig = '';
+let S = null, lastGridSig = '', lastWho = null, lastStage = '', lastCurId = null;
+let gameTitle = 'JEOPARDY';
+$('gcode').textContent = G; $('joinurl').textContent = location.href.replace(/board\.html.*$/, 'play.html') .replace(/\?.*$/, '') + '?g=' + G;
+api({ a: 'gameInfo' }).then(j => { if (j && j.title) { gameTitle = j.title.toUpperCase(); document.title = j.title; } });
+
+async function loop() {
+  try { S = await fetchState(); render(); } catch (e) {}
+  setTimeout(loop, 300);
+}
+initialSync(6).then(loop);
+
+function renderGrid() {
+  const sig = JSON.stringify([S.round, S.cols]);
+  if (sig === lastGridSig) return;
+  lastGridSig = sig;
+  const g = $('grid'); g.textContent = '';
+  const n = S.cols.length || 1;
+  g.style.gridTemplateColumns = 'repeat(' + n + ',1fr)';
+  g.style.gridTemplateRows = 'auto repeat(5,1fr)';
+  S.cols.forEach(c => g.appendChild(el('div', 'cat', c.title)));
+  for (let r = 0; r < 5; r++) S.cols.forEach((c, ci) => {
+    const t = c.tiles[r];
+    if (!t) g.appendChild(el('div', 'tile none'));
+    else g.appendChild(el('div', 'tile' + (t.used ? ' used' : ''), t.used ? '' : '$' + S.values[r]));
+  });
+}
+
+function renderScores() {
+  const box = $('scores'); box.textContent = '';
+  const hot = S.cur && S.cur.who;
+  S.players.forEach(p => {
+    const d = el('div', 'chip' + (hot === p.id ? ' hot' : ''));
+    d.appendChild(el('div', 'n', p.name));
+    d.appendChild(el('div', 's' + (p.score < 0 ? ' neg' : ''), (p.score < 0 ? '-$' : '$') + Math.abs(p.score)));
+    box.appendChild(d);
+  });
+}
+
+function renderFinal(F, t) {
+  $('fcat').textContent = F.category;
+  $('fclue').textContent = F.stage === 'wager' ? '' : F.clue;
+  let stat = '', frac = 0;
+  if (F.stage === 'wager') stat = 'Place your wagers on your phones…  (' + F.wagered.length + '/' + S.players.length + ' locked in)';
+  else if (F.stage === 'clue') {
+    const left = F.deadline - t;
+    if (left > 0) { stat = 'Write or draw your answer!  ' + Math.ceil(left); frac = left / F.secs; }
+    else { stat = 'Time\'s up! Pencils down.'; if (!finBeeped) { finBeeped = true; beep(300, 0.6, 'sawtooth'); } }
+  } else stat = F.showAnswer ? '' : 'Let\'s see what everyone wrote…';
+  $('fstat').textContent = stat;
+  $('fill2').style.width = (Math.max(0, Math.min(1, frac)) * 100) + '%';
+  $('bar2').style.visibility = F.stage === 'clue' ? 'visible' : 'hidden';
+  $('fans').textContent = F.showAnswer && F.answer ? 'Answer: ' + F.answer : '';
+  const sp = $('fspot');
+  if (!F.spot) { sp.style.display = 'none'; spotKey = ''; spotData = null; spotSig = ''; return; }
+  if (spotKey !== F.spot) {
+    spotKey = F.spot; spotData = null; spotSig = ''; sp.style.display = 'none';
+    api({ a: 'finalView' }).then(j => { if (j && j.spot === spotKey) { spotData = j; drawSpot(F); } });
+  } else drawSpot(F);
+}
+function drawSpot(F) {
+  const sp = $('fspot'), d = spotData; if (!d) return;
+  const v = (F.judged || {})[d.spot];
+  const sg = d.spot + '|' + (v || ''); if (sg === spotSig && sp.style.display === 'block') return; spotSig = sg;
+  sp.textContent = '';
+  sp.appendChild(el('div', 'nm', d.name + ' wagered $' + d.wager));
+  if (d.text) sp.appendChild(el('div', '', d.text)).style.cssText = 'font-size:clamp(1.6rem,4vw,3rem);font-weight:800;margin:8px 0';
+  if (d.img) { const im = document.createElement('img'); im.src = d.img; sp.appendChild(im); }
+  if (!d.text && !d.img) sp.appendChild(el('div', '', '(no answer)'));
+  if (v) sp.appendChild(el('div', '', v === 'right' ? '✅ Correct! +$' + d.wager : '❌ Wrong. -$' + d.wager)).style.cssText = 'font-size:clamp(1.4rem,3.4vw,2.6rem);font-weight:900;margin-top:8px';
+  sp.style.display = 'block';
+}
+
+function render() {
+  if (!S || !S.players) return;
+  renderScores();
+  const c = S.cur, t = snow();
+  $('hdr').textContent = S.round ? '🎲 ' + S.roundName.toUpperCase() : '🎲 ' + gameTitle;
+  const F = S.final;
+  $('final').classList.toggle('show', !!F);
+  if (F) { renderFinal(F, t); $('lobby').classList.remove('show'); $('clue').classList.remove('show'); $('grid').style.display = 'none'; $('hdr').textContent = '🎲 FINAL JEOPARDY'; return; }
+  finBeeped = false;
+  $('lobby').classList.toggle('show', !S.round);
+  $('grid').style.display = S.round ? 'grid' : 'none';
+  if (!S.round) { $('roster').textContent = S.players.length ? 'In the game: ' + S.players.map(p => p.name).join(', ') : 'Waiting for players…'; return; }
+  renderGrid();
+  const cl = $('clue');
+  if (!c) { cl.classList.remove('show'); lastCurId = null; return; }
+  cl.classList.add('show');
+  $('ctitle').textContent = c.title;
+  $('cval').textContent = '$' + c.value;
+  $('ctext').textContent = c.clue;
+  $('cans').textContent = c.stage === 'revealed' ? c.answer : '';
+  const st = $('status'), fill = $('fill');
+  let text = '', frac = 0, color = '#1fa84f';
+  if (c.stage === 'clue') { text = ''; }
+  else if (c.stage === 'open') {
+    if (t < c.openAt) { text = 'Get ready…'; }
+    else { text = 'BUZZ IN NOW!'; frac = Math.max(0, (c.openUntil - t) / S.settings.buzzSecs); }
+  } else if (c.stage === 'answering') {
+    const left = Math.max(0, S.settings.answerSecs - (t - c.answerStart));
+    text = c.whoName + ' is answering…  ' + Math.ceil(left);
+    frac = left / S.settings.answerSecs; color = left < 3 ? '#d93a3a' : '#ffcc33';
+  } else if (c.stage === 'revealed') {
+    text = c.result === 'right' ? '✅ ' + c.winnerName + ' got it!' : 'Nobody got it';
+  }
+  st.textContent = text; fill.style.width = (frac * 100) + '%'; fill.style.background = color;
+  $('bar').style.visibility = (c.stage === 'open' || c.stage === 'answering') ? 'visible' : 'hidden';
+  // sounds
+  if (c.stage === 'answering' && lastWho !== c.who) beep(880, 0.25);
+  if (c.stage === 'revealed' && lastStage !== 'revealed') beep(c.result === 'right' ? 1200 : 200, 0.4, c.result === 'right' ? 'sine' : 'sawtooth');
+  lastWho = c.stage === 'answering' ? c.who : null; lastStage = c.stage;
+}
+</script>
+</body>
+</html>

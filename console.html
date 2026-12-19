@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeopardy – Host console</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#10141f;color:#e8ecf5;font-size:15px}
+  .wrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:14px;padding:14px;max-width:1500px;margin:0 auto}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr}}
+  .card{background:#1a2133;border-radius:12px;padding:12px;margin-bottom:12px}
+  h2{margin:0 0 8px;font-size:1rem;color:#9db0ff;text-transform:uppercase;letter-spacing:.08em}
+  button{border:0;border-radius:8px;padding:9px 13px;font-size:.95rem;font-weight:700;cursor:pointer;background:#2e3b66;color:#fff}
+  button:disabled{opacity:.35;cursor:default}
+  button.go{background:#1fa84f} button.bad{background:#b13a3a} button.gold{background:#ffcc33;color:#1a1a1a}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+  #grid{display:grid;gap:4px}
+  .gc{background:#26335c;border-radius:6px;padding:6px 4px;text-align:center;font-size:.8rem;font-weight:700;display:flex;align-items:center;justify-content:center;min-height:36px}
+  .gt{background:#2e45a3;color:#ffcc33;border-radius:6px;padding:10px 4px;text-align:center;font-weight:800;cursor:pointer;border:0}
+  .gt.used{background:#161c2e;color:#444;cursor:default} .gt.none{visibility:hidden}
+  #clueBox{border:2px solid #ffcc33}
+  #cclue{font-size:1.25rem;font-weight:700;margin:6px 0} #cans{font-size:1.15rem;color:#7dffaa;margin:6px 0;font-weight:700}
+  #stage{color:#ffcc33;font-weight:700}
+  .buz{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}
+  .buz span{background:#26335c;border-radius:8px;padding:4px 9px} .buz span.cur{background:#ffcc33;color:#1a1a1a;font-weight:800}
+  table{width:100%;border-collapse:collapse} td{padding:4px 2px;border-bottom:1px solid #2a3350} td.sc{text-align:right;font-weight:800;color:#ffcc33}
+  .small{font-size:.8rem;opacity:.75}
+  input[type=number]{width:60px;padding:4px;border-radius:6px;border:0} label{margin-right:10px}
+  #msg{color:#ff9a9a;min-height:1.2em} a{color:#9db0ff}
+  .code{font-size:2.2rem;font-weight:900;letter-spacing:.25em;color:#ffcc33}
+  #fin .fa{background:#26335c;border-radius:8px;padding:8px;margin:6px 0}
+  #fin .fa img{max-width:340px;width:100%;background:#fff;border-radius:6px;display:block;margin:4px 0}
+  #fin .v-right{color:#7dffaa;font-weight:800} #fin .v-wrong{color:#ff9a9a;font-weight:800}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div>
+  <div class="card">
+    <h2 id="gtitle">Game</h2>
+    <div class="row">
+      <span id="rbtns" class="row" style="margin:0"></span>
+      <button id="r3" style="background:#c4631f">Final Jeopardy</button>
+      <a href="host.html">← My games</a>
+    </div>
+    <div id="msg"></div>
+  </div>
+
+  <div class="card" id="fin" style="border:2px solid #ff8a3d;display:none">
+    <h2>Final Jeopardy</h2>
+    <div id="finSetup">
+      <div class="small">Your Final Jeopardy clue (players can't see it until you show it):</div>
+      <div id="finPreview" style="margin:6px 0"></div>
+      <div class="row"><label>Writing time <input type="number" id="fsecs" min="15" max="180" value="45"> s</label>
+      <button class="gold" id="finStart">Start Final Jeopardy (wagers)</button></div>
+    </div>
+    <div id="finLive" style="display:none">
+      <div id="finInfo" style="font-weight:700;margin:4px 0"></div>
+      <div class="row">
+        <button class="go" id="finClue">Show clue &amp; start timer</button>
+        <button id="finJudging">Stop &amp; go to judging</button>
+        <button class="gold" id="finReveal">Show correct answer on board</button>
+        <button class="bad" id="finCancel">Cancel Final</button>
+      </div>
+      <div id="finAnswers"></div>
+    </div>
+  </div>
+
+  <div class="card" id="clueBox" style="display:none">
+    <h2 id="ctitle"></h2>
+    <div id="cclue"></div><div id="cans"></div><div id="stage"></div>
+    <div class="buz" id="buz"></div>
+    <div class="row">
+      <button class="gold" id="open">Open buzzers <span class="small">(Space)</span></button>
+      <button class="go" id="right">✓ Correct <span class="small">(C)</span></button>
+      <button class="bad" id="wrong">✗ Wrong <span class="small">(W)</span></button>
+      <button id="reveal">Reveal <span class="small">(R)</span></button>
+      <button id="close">Close clue <span class="small">(Esc)</span></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="boardTitle">Board</h2>
+    <div class="small">Click a tile when a player picks it. Players can't see answers; the shared Board window only shows them on reveal.</div>
+    <div id="grid" style="margin-top:8px"></div>
+  </div>
+ </div>
+
+ <div>
+  <div class="card">
+    <h2>Players join with</h2>
+    <div class="code" id="code"></div>
+    <div class="small">Players: open this on their phones:</div><div id="lnkPlay"></div>
+    <div class="small" style="margin-top:6px">Screen-share this one (no answers shown):</div><div><a id="lnkBoard" target="_blank"></a></div>
+  </div>
+  <div class="card">
+    <h2>Settings</h2>
+    <div class="row"><label><input type="checkbox" id="pen"> Wrong answers lose points</label></div>
+    <div class="row" id="sitRow" style="display:none"><label><input type="checkbox" id="sit"> Sit out clues about yourself</label></div>
+    <div class="row">
+      <label>Buzz window <input type="number" id="bsec" min="3" max="60"> s</label>
+      <label>Answer time <input type="number" id="asec" min="3" max="60"> s</label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Players</h2>
+    <table id="players"></table>
+    <div class="row"><button id="resetScores">Reset scores</button><button id="resetAll" class="bad">Start game over</button></div>
+  </div>
+ </div>
+</div>
+<script src="common.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+if (!G || !HOST) { location.href = 'host.html'; }
+let S = null, info = null;
+const base = location.href.replace(/console\.html.*$/, '');
+$('code').textContent = G;
+$('lnkPlay').textContent = base + 'play.html?g=' + G;
+$('lnkBoard').href = base + 'board.html?g=' + G; $('lnkBoard').textContent = base + 'board.html?g=' + G;
+const flash = t => { $('msg').textContent = t || ''; if (t) setTimeout(() => { if ($('msg').textContent === t) $('msg').textContent = ''; }, 5000); };
+const go = (round, label) => async () => { if (!S.round || confirm('Start ' + label + '? This resets the board (scores stay).')) flash((await H({ a: 'startRound', round })).error); };
+function buildRoundButtons() {
+  const box = $('rbtns'); box.textContent = '';
+  info.rounds.forEach((name, i) => { const b = el('button', '', (i + 1) + ' · ' + name); b.onclick = go(i + 1, name); box.appendChild(b); });
+}
+let finOpen = false;
+$('r3').onclick = () => { finOpen = !finOpen; $('fin').style.display = (finOpen || (S && S.final)) ? 'block' : 'none'; };
+$('open').onclick = () => H({ a: 'open' });
+$('right').onclick = () => H({ a: 'judge', result: 'right' });
+$('wrong').onclick = () => H({ a: 'judge', result: 'wrong' });
+$('reveal').onclick = () => H({ a: 'reveal' });
+$('close').onclick = () => H({ a: 'close' });
+$('resetScores').onclick = () => { if (confirm('Set every score to $0?')) H({ a: 'resetScores' }); };
+$('resetAll').onclick = () => { if (confirm('Start this game over? Players will need to rejoin.')) H({ a: 'resetAll' }); };
+$('pen').onchange = () => H({ a: 'settings', penalty: $('pen').checked });
+$('sit').onchange = () => H({ a: 'settings', sitOut: $('sit').checked });
+$('bsec').onchange = () => H({ a: 'settings', buzzSecs: +$('bsec').value });
+$('asec').onchange = () => H({ a: 'settings', answerSecs: +$('asec').value });
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  const k = e.key.toLowerCase();
+  if (e.key === ' ') { e.preventDefault(); $('open').click(); }
+  else if (k === 'c') $('right').click(); else if (k === 'w') $('wrong').click();
+  else if (k === 'r') $('reveal').click(); else if (e.key === 'Escape') $('close').click();
+});
+
+// ---------- Final Jeopardy ----------
+let finAns = {}, finSig = '', finFetchAt = 0;
+$('finStart').onclick = async () => { if (confirm('Start Final Jeopardy? The board will switch to the Final screen.')) flash((await H({ a: 'finalStart', secs: +$('fsecs').value })).error); };
+$('finClue').onclick = () => H({ a: 'finalClue' });
+$('finJudging').onclick = () => H({ a: 'finalJudging' });
+$('finReveal').onclick = () => H({ a: 'finalReveal' });
+$('finCancel').onclick = () => { if (confirm('Cancel Final Jeopardy and go back to the board? (Scores already awarded stay.)')) H({ a: 'finalCancel' }); };
+
+async function renderFinal() {
+  const F = S.final;
+  $('fin').style.display = (finOpen || F) ? 'block' : 'none';
+  $('finSetup').style.display = F ? 'none' : 'block';
+  $('finLive').style.display = F ? 'block' : 'none';
+  if (info && !F) $('finPreview').textContent = info.final.category + ' — ' + info.final.clue + '  (Answer: ' + info.final.answer + ')';
+  if (!F) { finSig = ''; return; }
+  const t = snow();
+  const st = F.stage === 'wager' ? 'Wagers: ' + F.wagered.length + '/' + S.players.length + ' locked in'
+    : F.stage === 'clue' ? (t < F.deadline ? 'Writing… ' + Math.max(0, Math.ceil(F.deadline - t)) + 's left · answers in: ' + F.answered.length + '/' + S.players.length : 'Time is up · answers in: ' + F.answered.length + '/' + S.players.length)
+    : 'Judging: tap Show to put an answer on the board, then ✓ or ✗ (score changes by their wager)';
+  $('finInfo').textContent = F.category + ' — ' + st;
+  $('finClue').disabled = F.stage !== 'wager';
+  $('finJudging').disabled = F.stage === 'judging' || F.stage === 'wager';
+  $('finReveal').disabled = F.stage !== 'judging' || F.showAnswer;
+  if (F.stage !== 'wager' && Date.now() - finFetchAt > 1500) {
+    finFetchAt = Date.now();
+    const j = await H({ a: 'finalAll' }); if (j && j.answers) finAns = j.answers;
+  }
+  const sig = JSON.stringify([F.stage, F.spot, F.judged, F.wagers, F.answered, Object.keys(finAns).map(k => (finAns[k].t || 0)), S.players.map(p => [p.id, p.score])]);
+  if (sig === finSig) return; finSig = sig;
+  const box = $('finAnswers'); box.textContent = '';
+  box.appendChild(el('div', 'small', 'Clue: ' + (F.clue || '(hidden until you show it)') + '  |  Answer: ' + F.answer));
+  S.players.forEach(p => {
+    const w = (F.wagers || {})[p.id], a = finAns[p.id], v = (F.judged || {})[p.id];
+    const d = el('div', 'fa');
+    d.appendChild(el('div', '', p.name + ' · score $' + p.score + ' · wager ' + (w === undefined ? '— (none)' : '$' + w)));
+    if (F.stage !== 'wager') {
+      if (a) { if (a.text) d.appendChild(el('div', '', '✍️ typed: ' + a.text)); if (a.img) { const im = document.createElement('img'); im.src = a.img; d.appendChild(im); } if (!a.text && !a.img) d.appendChild(el('div', 'small', '(blank answer)')); }
+      else d.appendChild(el('div', 'small', 'No answer yet'));
+      const r = el('div', 'row');
+      const sh = el('button', F.spot === p.id ? 'gold' : '', F.spot === p.id ? 'On board' : 'Show on board'); sh.onclick = () => H({ a: 'finalShow', pid: p.id }); r.appendChild(sh);
+      const ok = el('button', 'go', '✓ Right'); ok.onclick = () => H({ a: 'finalJudge', pid: p.id, result: 'right' });
+      const no = el('button', 'bad', '✗ Wrong'); no.onclick = () => H({ a: 'finalJudge', pid: p.id, result: 'wrong' });
+      const cl = el('button', '', 'Undo'); cl.onclick = () => H({ a: 'finalJudge', pid: p.id, result: 'clear' });
+      r.appendChild(ok); r.appendChild(no); r.appendChild(cl);
+      if (v) r.appendChild(el('span', v === 'right' ? 'v-right' : 'v-wrong', v === 'right' ? 'Awarded +$' + w : 'Lost -$' + w));
+      d.appendChild(r);
+    }
+    box.appendChild(d);
+  });
+}
+
+function renderPlayers() {
+  const t = $('players'); t.textContent = '';
+  if (!S.players.length) { t.appendChild(el('tr')).appendChild(el('td', 'small', 'Waiting for players to join…')); return; }
+  S.players.forEach(p => {
+    const tr = el('tr');
+    tr.appendChild(el('td', '', p.name + ((p.tags && p.tags.length) ? ' (+' + p.tags.join(', ') + ')' : '')));
+    tr.appendChild(el('td', 'sc', (p.score < 0 ? '-$' : '$') + Math.abs(p.score)));
+    const td = el('td');
+    [['−', -100], ['+', 100]].forEach(([l, d]) => { const b = el('button', '', l); b.onclick = () => H({ a: 'adjust', pid: p.id, delta: d }); td.appendChild(b); });
+    const ed = el('button', '', '✎'); ed.title = 'Rename player'; ed.onclick = async () => {
+      const n = prompt('Name for this player:', p.name); if (!n || !n.trim()) return;
+      let tg = null;
+      if (info && info.hasAbout) { tg = prompt('Also sit out clues about these people (first names, comma separated; blank for none).\nExample for a shared phone: Ollie', (p.tags || []).join(', ')); if (tg === null) return; }
+      flash((await H(Object.assign({ a: 'renamePlayer', pid: p.id, name: n }, tg === null ? {} : { tags: tg }))).error);
+    }; td.appendChild(ed);
+    const x = el('button', 'bad', '×'); x.title = 'Remove player'; x.onclick = () => { if (confirm('Remove ' + p.name + '?')) H({ a: 'removePlayer', pid: p.id }); }; td.appendChild(x);
+    tr.appendChild(td); t.appendChild(tr);
+  });
+}
+let gridSig = '';
+function renderGrid() {
+  const sig = JSON.stringify([S.round, S.cols, !!S.cur]);
+  if (sig === gridSig) return; gridSig = sig;
+  const g = $('grid'); g.textContent = '';
+  $('boardTitle').textContent = S.round ? S.roundName : 'Board (pick a round to begin)';
+  g.style.gridTemplateColumns = 'repeat(' + (S.cols.length || 1) + ',1fr)';
+  S.cols.forEach(c => g.appendChild(el('div', 'gc', c.title)));
+  for (let r = 0; r < 5; r++) S.cols.forEach((c, ci) => {
+    const t = c.tiles[r];
+    const b = el('button', 'gt' + (!t ? ' none' : t.used ? ' used' : ''), t && !t.used ? '$' + S.values[r] : '');
+    if (t && !t.used) b.onclick = async () => flash((await H({ a: 'pick', col: ci, row: r })).error);
+    g.appendChild(b);
+  });
+}
+function renderClue() {
+  const c = S.cur, box = $('clueBox');
+  box.style.display = c ? 'block' : 'none';
+  if (!c) return;
+  $('ctitle').textContent = c.title + ' · $' + c.value;
+  $('cclue').textContent = c.clue; $('cans').textContent = 'Answer: ' + (c.answer || '');
+  const t = snow(); let st = '';
+  if (c.stage === 'clue') st = 'Read the clue, then open buzzers.';
+  else if (c.stage === 'open') st = t < c.openAt ? 'Buzzers going live…' : 'Buzzers OPEN';
+  else if (c.stage === 'answering') st = c.whoName + ' is answering';
+  else if (c.stage === 'revealed') st = c.result === 'right' ? c.winnerName + ' got it' : 'Revealed: nobody got it';
+  $('stage').textContent = st;
+  const buz = $('buz'); buz.textContent = '';
+  c.buzzers.forEach((b, i) => buz.appendChild(el('span', b.pid === c.who && c.stage === 'answering' ? 'cur' : '', (i + 1) + '. ' + b.name + ' ' + (b.ms / 1000).toFixed(2) + 's' + (c.tried.includes(b.pid) ? ' ✗' : ''))));
+  $('open').disabled = !(c.stage === 'clue' || c.stage === 'open');
+  $('right').disabled = $('wrong').disabled = !(c.stage === 'answering');
+  $('reveal').disabled = c.stage === 'revealed';
+}
+async function loop() {
+  try {
+    S = await fetchState(true);
+    if (S && S.error) { sessionStorage.removeItem('jg_host'); location.href = 'host.html'; return; }
+    if (S && S.players) {
+      if (!S.isHost) { location.href = 'host.html'; return; }
+      renderPlayers(); renderGrid(); renderClue(); renderFinal();
+      const s = S.settings;
+      if (document.activeElement !== $('bsec')) $('bsec').value = s.buzzSecs;
+      if (document.activeElement !== $('asec')) $('asec').value = s.answerSecs;
+      $('pen').checked = !!s.penalty; $('sit').checked = s.sitOut !== false;
+    }
+  } catch (e) {}
+  setTimeout(loop, 400);
+}
+H({ a: 'hostInfo' }).then(j => {
+  if (j.error) { location.href = 'host.html'; return; }
+  info = j; buildRoundButtons(); $('sitRow').style.display = j.hasAbout ? 'block' : 'none'; $('gtitle').textContent = j.title + ' · ' + j.date; document.title = j.title + ' – host';
+  initialSync(6).then(loop);
+});
+</script>
+</body>
+</html>

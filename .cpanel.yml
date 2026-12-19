@@ -1,0 +1,10 @@
+---
+# Used by cPanel > Git Version Control > "Deploy HEAD Commit". Copies the site into public_html/jeopardy.
+# Not copied (stay on the server untouched): data/ (games and scores) and config.local.php (your secrets).
+deployment:
+  tasks:
+    - export DEPLOYPATH=$HOME/public_html/jeopardy/
+    - /bin/mkdir -p $DEPLOYPATH/bank
+    - /bin/cp index.html host.html console.html board.html play.html common.js $DEPLOYPATH
+    - /bin/cp api.php host_api.php lib.php config.php $DEPLOYPATH
+    - /bin/cp bank/bank.json $DEPLOYPATH/bank/

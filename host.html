@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeopardy Generator – Host</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#10141f;color:#e8ecf5;font-size:15px}
+  .page{max-width:1000px;margin:0 auto;padding:16px}
+  .card{background:#1a2133;border-radius:12px;padding:14px;margin-bottom:12px}
+  h1{margin:0 0 4px;font-size:1.5rem} h2{margin:0 0 8px;font-size:1rem;color:#9db0ff;text-transform:uppercase;letter-spacing:.08em}
+  h3{margin:0;font-size:1rem}
+  button{border:0;border-radius:8px;padding:9px 13px;font-size:.95rem;font-weight:700;cursor:pointer;background:#2e3b66;color:#fff}
+  button:disabled{opacity:.35;cursor:default}
+  button.go{background:#1fa84f} button.bad{background:#b13a3a} button.gold{background:#ffcc33;color:#1a1a1a} button.tab.on{background:#ffcc33;color:#1a1a1a}
+  input[type=text],input[type=password],input[type=date],textarea,select{width:100%;padding:9px;border-radius:8px;border:0;background:#0e1322;color:#e8ecf5;font:inherit}
+  textarea{resize:vertical}
+  label.f{display:block;margin:8px 0 3px;font-size:.85rem;opacity:.8}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px} @media(max-width:700px){.grid2{grid-template-columns:1fr}}
+  .small{font-size:.8rem;opacity:.75} .err{color:#ff9a9a;min-height:1.2em} .ok{color:#7dffaa}
+  .game{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;background:#222c47;border-radius:10px;padding:10px 12px;margin:8px 0}
+  .game .t{font-weight:800;font-size:1.05rem} .code{font-weight:900;letter-spacing:.2em;color:#ffcc33}
+  .cat{background:#222c47;border-radius:10px;padding:8px 10px;margin:6px 0}
+  .cat .hd{display:flex;gap:8px;align-items:center;justify-content:space-between}
+  .cat .hd .tt{font-weight:800;flex:1} .cat .pv{font-size:.82rem;opacity:.8;margin-top:3px}
+  .qrow{display:grid;grid-template-columns:70px 1fr 220px;gap:8px;margin:5px 0;align-items:start} @media(max-width:700px){.qrow{grid-template-columns:1fr}}
+  .qv{color:#ffcc33;font-weight:800;padding-top:8px}
+  .pick{background:#222c47;border-radius:10px;padding:8px 10px;margin:6px 0}
+  .pick .qs div{font-size:.82rem;margin:2px 0}
+  .big{font-size:2.6rem;font-weight:900;letter-spacing:.3em;color:#ffcc33}
+  a{color:#9db0ff}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ============ login / new host ============ -->
+<div id="auth" style="display:none;max-width:460px;margin:30px auto">
+  <div class="card">
+    <h1>🎲 Jeopardy Generator</h1>
+    <div class="small">Host login. Your host name and host code keep your games private to you.</div>
+    <div class="row" style="margin-top:10px"><button class="tab on" id="tLogin">I'm back</button><button class="tab" id="tNew">I'm new</button></div>
+    <label class="f">Host name</label><input type="text" id="aName" maxlength="30" autocomplete="username">
+    <label class="f">Host code (your password)</label><input type="password" id="aCode" autocomplete="current-password">
+    <div id="newOnly" style="display:none">
+      <label class="f">Type the host code again</label><input type="password" id="aCode2" autocomplete="new-password">
+      <label class="f">Invite code (only if this site asked for one)</label><input type="text" id="aInvite">
+      <div class="small" style="margin-top:6px">There is no reset, so keep your code somewhere safe.</div>
+    </div>
+    <div class="err" id="aErr"></div>
+    <button class="gold" id="aGo" style="width:100%;margin-top:6px">Log in</button>
+    <p class="small"><a href="index.html">← Back</a></p>
+  </div>
+</div>
+
+<!-- ============ dashboard ============ -->
+<div id="dash" style="display:none">
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h1 id="hello"></h1><div><button class="gold" id="newGame">+ New game</button> <button id="importBtn">Import game file</button><input type="file" id="importFile" accept=".json,application/json" style="display:none"> <button id="logout">Log out</button></div></div>
+    <div class="small">Your games, newest first. Only someone with your host name and code can see this list or run a game.</div>
+  </div>
+  <div class="card"><h2>My games</h2><div id="games">Loading…</div></div>
+</div>
+
+<!-- ============ wizard ============ -->
+<div id="wiz" style="display:none">
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h1>New game</h1><div><button id="wBack">← My games</button> <button id="wDiscard" class="bad">Discard draft</button></div></div>
+    <div class="grid2">
+      <div><label class="f">Game title</label><input type="text" id="wTitle" maxlength="60" placeholder="e.g. Smith Family Game Night"></div>
+      <div><label class="f">Date</label><input type="date" id="wDate"></div>
+    </div>
+    <div class="small">Host: <b id="wHost"></b></div>
+  </div>
+
+  <div class="card">
+    <div class="row" id="tabs"></div>
+    <div id="roundPane">
+      <div id="board"></div>
+      <h2 style="margin-top:14px">Add categories</h2>
+      <div class="row"><button class="tab on" data-p="sug">Suggestions</button><button class="tab" data-p="find">Topic / search</button><button class="tab" data-p="cus">Write my own</button></div>
+      <div id="pSug">
+        <div class="row"><button id="shuffle">🔀 Shuffle suggestions</button><span class="small">Real categories from past Jeopardy games.</span></div>
+        <div id="sugList"></div>
+      </div>
+      <div id="pFind" style="display:none">
+        <label class="f">Topic or keyword (e.g. "space", "80s music", "dinosaurs")</label>
+        <input type="text" id="topic" maxlength="80">
+        <div class="row"><button id="srch">Search the bank</button><button id="aiGen" class="gold">✨ Make new categories about this topic (AI)</button>
+          <select id="aiN" style="width:auto"><option>2</option><option selected>3</option><option>4</option><option>6</option></select><span class="small">categories</span></div>
+        <div class="err" id="fErr"></div><div id="findList"></div>
+      </div>
+      <div id="pCus" style="display:none">
+        <div class="small">Adds an empty category to this round. Fill in the title and the 5 clues (easiest first) in the list above.</div>
+        <button id="addBlank" style="margin-top:8px">+ Add blank category</button>
+      </div>
+    </div>
+    <div id="finalPane" style="display:none">
+      <label class="f">Final Jeopardy category</label><input type="text" id="fCat" maxlength="40">
+      <label class="f">Clue</label><textarea id="fClue" rows="3" maxlength="400"></textarea>
+      <label class="f">Answer</label><input type="text" id="fAns" maxlength="120">
+      <div class="row"><button id="fRand">🔀 Suggest from the bank</button>
+        <input type="text" id="fTopic" placeholder="topic" style="width:180px" maxlength="80"><button id="fAi" class="gold">✨ Write one about this topic (AI)</button></div>
+      <div class="err" id="fiErr"></div><div id="fList"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div id="check" class="small"></div>
+    <div class="err" id="cErr"></div>
+    <button class="go" id="create" style="width:100%;margin-top:6px;font-size:1.1rem">Create game</button>
+  </div>
+</div>
+
+<!-- ============ done ============ -->
+<div id="done" style="display:none">
+  <div class="card" style="text-align:center">
+    <h1 id="dTitle"></h1>
+    <div class="small">Game created. Players join with this code:</div>
+    <div class="big" id="dCode"></div>
+    <div class="row" style="justify-content:center">
+      <button class="gold" id="dConsole">Open host console</button><button id="dBoard">Open board (for the big screen)</button><button id="dList">My games</button>
+    </div>
+    <div class="small" id="dLinks"></div>
+  </div>
+</div>
+
+</div>
+<script src="common.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const post2 = (a, b) => HA(Object.assign({ a }, b || {}));
+function show(v) { ['auth', 'dash', 'wiz', 'done'].forEach(x => $(x).style.display = x === v ? 'block' : 'none'); }
+const ROUND_VALUES = [[200, 400, 600, 800, 1000], [400, 800, 1200, 1600, 2000], [600, 1200, 1800, 2400, 3000]];
+const isFinalTab = () => tab >= W.rounds.length;
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+// ---------- login ----------
+let mode = 'login';
+function setMode(m) {
+  mode = m; $('tLogin').classList.toggle('on', m === 'login'); $('tNew').classList.toggle('on', m === 'new');
+  $('newOnly').style.display = m === 'new' ? 'block' : 'none'; $('aGo').textContent = m === 'new' ? 'Create host profile' : 'Log in'; $('aErr').textContent = '';
+  $('aCode').autocomplete = m === 'new' ? 'new-password' : 'current-password';
+}
+$('tLogin').onclick = () => setMode('login'); $('tNew').onclick = () => setMode('new');
+async function doAuth() {
+  const name = $('aName').value, code = $('aCode').value;
+  if (mode === 'new' && code !== $('aCode2').value) { $('aErr').textContent = 'The two codes do not match.'; return; }
+  const j = await post('host_api.php', mode === 'new' ? { a: 'register', name, code, invite: $('aInvite').value } : { a: 'login', name, code });
+  if (j.error) { $('aErr').textContent = j.error; return; }
+  sessionStorage.setItem('jg_host', JSON.stringify({ slug: j.slug, name: j.name, token: j.token, ai: j.ai }));
+  if (location.hash === '#new') location.reload(); else location.href = 'host.html';
+}
+$('aGo').onclick = doAuth;
+['aName', 'aCode', 'aCode2', 'aInvite'].forEach(i => $(i).addEventListener('keydown', e => { if (e.key === 'Enter') doAuth(); }));
+$('logout').onclick = () => { sessionStorage.removeItem('jg_host'); location.href = 'host.html'; };
+
+// ---------- dashboard ----------
+const base = location.href.replace(/host\.html.*$/, '');
+function statusText(g) {
+  if (g.final) return 'Final Jeopardy played/in progress';
+  if (g.round) return 'In progress: Round ' + g.round;
+  return g.players ? 'Players joined, not started' : 'Not started';
+}
+async function loadDash() {
+  const j = await post2('listGames');
+  if (j.error) { sessionStorage.removeItem('jg_host'); show('auth'); return; }
+  $('hello').textContent = 'Hi, ' + j.name;
+  const box = $('games'); box.textContent = '';
+  if (!j.games.length) box.textContent = 'No games yet. Click "New game" to make your first one.';
+  j.games.forEach(g => {
+    const d = el('div', 'game'); const l = el('div');
+    l.appendChild(el('div', 't', g.title));
+    const m = el('div', 'small'); m.appendChild(document.createTextNode(g.date + ' · code ')); m.appendChild(el('span', 'code', g.id)); m.appendChild(document.createTextNode(' · ' + statusText(g) + ' · ' + g.players + ' player' + (g.players === 1 ? '' : 's')));
+    l.appendChild(m); d.appendChild(l);
+    const r = el('div', 'row');
+    const c = el('button', 'gold', 'Host console'); c.onclick = () => location.href = 'console.html?g=' + g.id; r.appendChild(c);
+    const b = el('button', '', 'Board'); b.onclick = () => window.open('board.html?g=' + g.id, '_blank'); r.appendChild(b);
+    const cp = el('button', '', 'Copy join link'); cp.onclick = async () => { try { await navigator.clipboard.writeText(base + 'play.html?g=' + g.id); cp.textContent = 'Copied!'; } catch (e) { prompt('Join link:', base + 'play.html?g=' + g.id); } };
+    const ex = el('button', '', 'Export'); ex.title = 'Download this game\'s questions as a file'; ex.onclick = async () => {
+      const x = await post2('exportGame', { id: g.id }); if (x.error) { alert(x.error); return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(x.game, null, 1)], { type: 'application/json' })); a.download = g.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.json'; a.click();
+    };
+    r.appendChild(cp); r.appendChild(ex); d.appendChild(r); box.appendChild(d);
+  });
+}
+$('newGame').onclick = () => { openWizard(); };
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = async () => {
+  const f = $('importFile').files[0]; $('importFile').value = ''; if (!f) return;
+  let g; try { g = JSON.parse(await f.text()); } catch (e) { alert('That file is not a game file.'); return; }
+  const j = await post2('createGame', { title: g.title, date: g.date, rounds: g.rounds, final: g.final });
+  if (j.error) { alert('Could not import: ' + j.error); return; }
+  loadDash();
+};
+
+// ---------- wizard ----------
+let W = null, tab = 0, sugSeen = [];
+const draftKey = () => 'jg_draft_' + HOST.slug;
+function blankW() { return { title: '', date: today(), rounds: [[], []], final: { category: '', clue: '', answer: '' } }; }
+function saveDraft() { try { localStorage.setItem(draftKey(), JSON.stringify(W)); } catch (e) {} }
+function openWizard() {
+  try { W = JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch (e) { W = null; }
+  if (!W || !W.rounds) W = blankW();
+  $('wHost').textContent = HOST.name; $('wTitle').value = W.title; $('wDate').value = W.date;
+  $('fCat').value = W.final.category; $('fClue').value = W.final.clue; $('fAns').value = W.final.answer;
+  tab = 0; sugSeen = []; show('wiz'); renderTabs(); renderBoard(); loadSuggestions(true); renderCheck();
+}
+$('wBack').onclick = () => { saveDraft(); show('dash'); loadDash(); };
+$('wDiscard').onclick = () => { if (confirm('Throw away this draft?')) { localStorage.removeItem(draftKey()); W = blankW(); openWizard(); } };
+$('wTitle').oninput = () => { W.title = $('wTitle').value; saveDraft(); renderCheck(); };
+$('wDate').oninput = () => { W.date = $('wDate').value; saveDraft(); renderCheck(); };
+[['fCat', 'category'], ['fClue', 'clue'], ['fAns', 'answer']].forEach(([id, k]) => $(id).oninput = () => { W.final[k] = $(id).value; saveDraft(); renderCheck(); });
+
+function renderTabs() {
+  const t = $('tabs'); t.textContent = '';
+  const n = W.rounds.length;
+  W.rounds.forEach((r, i) => { const b = el('button', 'tab' + (tab === i ? ' on' : ''), 'Round ' + (i + 1) + ' (' + r.length + '/6)'); b.onclick = () => { tab = i; renderTabs(); renderBoard(); }; t.appendChild(b); });
+  const fb = el('button', 'tab' + (tab === n ? ' on' : ''), 'Final Jeopardy'); fb.onclick = () => { tab = n; renderTabs(); renderBoard(); }; t.appendChild(fb);
+  if (n === 2) { const a = el('button', '', '+ Add a third round'); a.title = 'Adds a Round 3 with $600-$3000 clues'; a.onclick = () => { W.rounds.push([]); tab = 2; saveDraft(); renderTabs(); renderBoard(); renderCheck(); }; t.appendChild(a); }
+  if (n === 3 && tab === 2) { const rm = el('button', 'bad', 'Remove Round 3'); rm.onclick = () => { if (confirm('Remove Round 3 and its categories?')) { W.rounds.pop(); tab = 2; saveDraft(); renderTabs(); renderBoard(); renderCheck(); } }; t.appendChild(rm); }
+  $('roundPane').style.display = tab < n ? 'block' : 'none'; $('finalPane').style.display = tab === n ? 'block' : 'none';
+}
+function renderBoard() {
+  const box = $('board'); box.textContent = '';
+  if (isFinalTab()) return;
+  const list = W.rounds[tab], vals = ROUND_VALUES[tab];
+  if (!list.length) box.appendChild(el('div', 'small', 'No categories yet. Add up to 6 below. Each has 5 clues, easiest to hardest.'));
+  list.forEach((c, ci) => {
+    const d = el('div', 'cat'); const hd = el('div', 'hd');
+    const ti = document.createElement('input'); ti.type = 'text'; ti.value = c.title; ti.maxLength = 40; ti.placeholder = 'Category title'; ti.style.fontWeight = '800';
+    ti.oninput = () => { c.title = ti.value; saveDraft(); renderCheck(); };
+    hd.appendChild(ti);
+    const mv = (dir) => { const j = ci + dir; if (j < 0 || j >= list.length) return; const x = list[ci]; list[ci] = list[j]; list[j] = x; saveDraft(); renderBoard(); };
+    const up = el('button', '', '↑'); up.onclick = () => mv(-1); const dn = el('button', '', '↓'); dn.onclick = () => mv(1);
+    const ed = el('button', '', c._open ? 'Hide clues' : 'Edit clues'); ed.onclick = () => { c._open = !c._open; renderBoard(); };
+    const rm = el('button', 'bad', '✕'); rm.title = 'Remove'; rm.onclick = () => { list.splice(ci, 1); saveDraft(); renderTabs(); renderBoard(); renderCheck(); };
+    [up, dn, ed, rm].forEach(x => hd.appendChild(x)); d.appendChild(hd);
+    if (!c._open) d.appendChild(el('div', 'pv', (c.items[0].clue || '(empty clue)').slice(0, 110) + ((c.items[0].clue || '').length > 110 ? '…' : '')));
+    else c.items.forEach((it, i) => {
+      const r = el('div', 'qrow'); r.appendChild(el('div', 'qv', '$' + vals[i]));
+      const q = document.createElement('textarea'); q.rows = 2; q.maxLength = 400; q.value = it.clue; q.placeholder = 'Clue'; q.oninput = () => { it.clue = q.value; saveDraft(); renderCheck(); };
+      const a = document.createElement('input'); a.type = 'text'; a.maxLength = 120; a.value = it.answer; a.placeholder = 'Answer'; a.oninput = () => { it.answer = a.value; saveDraft(); renderCheck(); };
+      r.appendChild(q); r.appendChild(a); d.appendChild(r);
+    });
+    box.appendChild(d);
+  });
+}
+function renderCheck() {
+  const probs = [];
+  if (!W.title.trim()) probs.push('Add a game title.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(W.date)) probs.push('Pick a date.');
+  W.rounds.forEach((r, i) => {
+    if (!r.length) probs.push('Round ' + (i + 1) + ' needs at least one category.');
+    r.forEach(c => { if (!c.title.trim() || c.items.some(x => !x.clue.trim() || !x.answer.trim())) probs.push('Round ' + (i + 1) + ': "' + (c.title || 'untitled') + '" is missing a title, clue or answer.'); });
+  });
+  const f = W.final; if (!f.category.trim() || !f.clue.trim() || !f.answer.trim()) probs.push('Final Jeopardy needs a category, clue and answer.');
+  $('check').textContent = probs.length ? probs.join('  ') : 'Everything is filled in: ' + W.rounds.map((r, i) => 'Round ' + (i + 1) + ': ' + r.length + ' categories').join(', ') + ', plus Final Jeopardy.';
+  $('check').className = probs.length ? 'small' : 'small ok'; $('create').disabled = probs.length > 0;
+}
+function addCat(c) {
+  if (isFinalTab()) return;
+  const list = W.rounds[tab];
+  if (list.length >= 6) { alert('A round holds up to 6 categories. Remove one first.'); return; }
+  if (c.id && W.rounds.some(r => r.some(x => x.id === c.id))) { alert('That category is already on your board.'); return; }
+  list.push({ id: c.id, title: c.title, items: c.clues.map(x => ({ clue: x.clue, answer: x.answer })) });
+  saveDraft(); renderTabs(); renderBoard(); renderCheck();
+}
+function pickCard(c, host) {
+  const d = el('div', 'pick'); const hd = el('div', 'row'); hd.style.justifyContent = 'space-between';
+  hd.appendChild(el('b', '', c.title));
+  const r = el('div', 'row'); const pv = el('button', '', 'Preview'); const add = el('button', 'go', '+ Add');
+  add.onclick = () => addCat(c); r.appendChild(pv); r.appendChild(add); hd.appendChild(r); d.appendChild(hd);
+  const qs = el('div', 'qs'); qs.style.display = 'none';
+  c.clues.forEach((x, i) => qs.appendChild(el('div', '', '$' + (isFinalTab() ? '' : ROUND_VALUES[tab][i]) + ' ' + x.clue + ' → ' + x.answer)));
+  d.appendChild(qs); pv.onclick = () => { qs.style.display = qs.style.display === 'none' ? 'block' : 'none'; };
+  host.appendChild(d);
+}
+async function loadSuggestions(reset) {
+  if (reset) sugSeen = [];
+  const j = await post2('bankSuggest', { n: 10, exclude: sugSeen });
+  const box = $('sugList'); box.textContent = '';
+  (j.categories || []).forEach(c => { sugSeen.push(c.id); pickCard(c, box); });
+}
+$('shuffle').onclick = () => loadSuggestions(false);
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-p]').forEach(x => x.classList.toggle('on', x === b));
+  $('pSug').style.display = b.dataset.p === 'sug' ? 'block' : 'none'; $('pFind').style.display = b.dataset.p === 'find' ? 'block' : 'none'; $('pCus').style.display = b.dataset.p === 'cus' ? 'block' : 'none';
+});
+$('srch').onclick = async () => {
+  $('fErr').textContent = ''; const q = $('topic').value.trim(); if (!q) { $('fErr').textContent = 'Type a topic or keyword first.'; return; }
+  const j = await post2('bankSearch', { q }); const box = $('findList'); box.textContent = '';
+  if (j.error) { $('fErr').textContent = j.error; return; }
+  if (!j.categories.length) $('fErr').textContent = 'No bank categories matched' + (HOST.ai ? '. Try the AI button to write new ones.' : '. Try another word, or write your own.');
+  j.categories.forEach(c => pickCard(c, box));
+};
+$('aiGen').onclick = async () => {
+  $('fErr').textContent = ''; const topic = $('topic').value.trim(); if (!topic) { $('fErr').textContent = 'Type a topic first.'; return; }
+  if (!HOST.ai) { $('fErr').textContent = 'AI is not set up on this site, so use "Search the bank" or write your own.'; return; }
+  $('aiGen').disabled = true; $('aiGen').textContent = 'Writing…';
+  const j = await post2('aiCategories', { topic, n: +$('aiN').value });
+  $('aiGen').disabled = false; $('aiGen').textContent = '✨ Make new categories about this topic (AI)';
+  const box = $('findList'); box.textContent = '';
+  if (j.error) { $('fErr').textContent = j.error; return; }
+  $('fErr').textContent = 'AI-written clues: skim them before you play and fix anything off.';
+  j.categories.forEach(c => pickCard(c, box));
+};
+$('addBlank').onclick = () => { if (isFinalTab()) return; if (W.rounds[tab].length >= 6) { alert('A round holds up to 6 categories.'); return; } W.rounds[tab].push({ title: '', _open: true, items: [0, 1, 2, 3, 4].map(() => ({ clue: '', answer: '' })) }); saveDraft(); renderTabs(); renderBoard(); renderCheck(); };
+function finalCards(list) {
+  const box = $('fList'); box.textContent = '';
+  list.forEach(f => {
+    const d = el('div', 'pick'); d.appendChild(el('b', '', f.category)); d.appendChild(el('div', 'small', f.clue + ' → ' + f.answer));
+    const u = el('button', 'go', 'Use this'); u.onclick = () => { W.final = { category: f.category, clue: f.clue, answer: f.answer }; $('fCat').value = f.category; $('fClue').value = f.clue; $('fAns').value = f.answer; saveDraft(); renderCheck(); };
+    d.appendChild(u); box.appendChild(d);
+  });
+}
+$('fRand').onclick = async () => { const j = await post2('bankFinals'); if (j.finals) finalCards(j.finals); };
+$('fAi').onclick = async () => {
+  $('fiErr').textContent = ''; const topic = $('fTopic').value.trim(); if (!topic) { $('fiErr').textContent = 'Type a topic first.'; return; }
+  if (!HOST.ai) { $('fiErr').textContent = 'AI is not set up on this site.'; return; }
+  $('fAi').disabled = true; const j = await post2('aiFinal', { topic }); $('fAi').disabled = false;
+  if (j.error) { $('fiErr').textContent = j.error; return; } finalCards([j.final]);
+};
+$('create').onclick = async () => {
+  $('cErr').textContent = ''; $('create').disabled = true;
+  const body = { title: W.title, date: W.date, final: W.final, rounds: W.rounds.map(r => ({ cols: r.map(c => ({ title: c.title, items: c.items })) })) };
+  const j = await post2('createGame', body);
+  if (j.error) { $('cErr').textContent = j.error; renderCheck(); return; }
+  localStorage.removeItem(draftKey());
+  $('dTitle').textContent = W.title; $('dCode').textContent = j.id; show('done');
+  $('dConsole').onclick = () => location.href = 'console.html?g=' + j.id; $('dBoard').onclick = () => window.open('board.html?g=' + j.id, '_blank');
+  $('dList').onclick = () => { show('dash'); loadDash(); };
+  $('dLinks').textContent = 'Join link for phones: ' + base + 'play.html?g=' + j.id;
+};
+
+// ---------- start ----------
+if (!HOST) { show('auth'); setMode('login'); }
+else if (location.hash === '#new') { history.replaceState(null, '', 'host.html'); show('dash'); loadDash(); openWizard(); }
+else { show('dash'); loadDash(); }
+</script>
+</body>
+</html>

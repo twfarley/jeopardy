@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Jeopardy Buzzer</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1b6b;color:#fff;touch-action:manipulation}
+  #app{display:flex;flex-direction:column;height:100%;padding:14px;gap:10px}
+  #top{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+  #score{color:#ffcc33;font-size:1.4rem}
+  #info{text-align:center;min-height:3.2em;font-size:1.1rem}
+  #info b{color:#ffcc33}
+  #buzz{flex:1;border:0;border-radius:28px;font-size:clamp(2rem,12vw,4.5rem);font-weight:900;color:#fff;background:#555;letter-spacing:.05em;box-shadow:0 8px 0 rgba(0,0,0,.35)}
+  #buzz.ready{background:#1fa84f}
+  #buzz.ready:active{transform:translateY(6px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+  #buzz.wait{background:#d98a00}
+  #buzz.up{background:#ffcc33;color:#1a1a1a}
+  #buzz.bad{background:#b13a3a}
+  #join{display:none;flex-direction:column;gap:14px;justify-content:center;height:100%}
+  #join input{font-size:1.4rem;padding:14px;border-radius:12px;border:0;text-align:center}
+  #join button{font-size:1.3rem;padding:14px;border:0;border-radius:12px;background:#ffcc33;font-weight:800}
+  h1{text-align:center;margin:0}
+  #err{color:#ff9a9a;text-align:center;min-height:1.2em}
+  input,textarea{user-select:text;-webkit-user-select:text}
+  #final{display:none;flex:1;flex-direction:column;gap:10px;min-height:0}
+  #final .big{font-size:1.5rem;font-weight:900;text-align:center;color:#ff8a3d;letter-spacing:.08em}
+  #final .cat{font-size:1.3rem;font-weight:800;text-align:center;text-transform:uppercase}
+  #final .clue{font-size:1.15rem;font-weight:700;text-align:center}
+  #final input[type=number],#final input[type=text]{font-size:1.4rem;padding:12px;border-radius:12px;border:0;text-align:center;width:100%}
+  #final button{font-size:1.2rem;padding:13px;border:0;border-radius:12px;font-weight:800}
+  #final .gold{background:#ffcc33;color:#1a1a1a} #final .grey{background:#2e3b66;color:#fff}
+  #pad{width:100%;aspect-ratio:5/3;background:#fff;border-radius:12px;touch-action:none;display:block}
+  #ftimer{text-align:center;font-weight:800;font-size:1.2rem;color:#ffcc33}
+  #fmsg{text-align:center;min-height:1.2em}
+  .frow{display:flex;gap:10px} .frow button{flex:1}
+</style>
+</head>
+<body>
+<div id="join">
+  <h1 id="gtitle">🎲 Jeopardy</h1>
+  <input id="name" placeholder="Your name" maxlength="24" autocomplete="off">
+  <button id="go">Join the game</button>
+  <div id="err"></div>
+</div>
+<div id="app" style="display:none">
+  <div id="top"><span id="me"></span><span id="score"></span></div>
+  <div id="info"></div>
+  <button id="buzz" disabled>WAIT</button>
+  <div id="final"></div>
+</div>
+<script src="common.js"></script>
+<script>
+if (!G) location.href = 'index.html';
+let pid = localStorage.getItem('jg_pid_' + G) || '';
+let myName = localStorage.getItem('jg_name_' + G) || '';
+let S = null;
+let buzzedKey = '';       // which clue window I already buzzed in
+let lockUntil = 0;        // early-tap lockout
+let myResult = '';
+let sitKey = '';          // clue window where I was told to sit out
+
+const $ = id => document.getElementById(id);
+
+async function join(name) {
+  const j = await api({ a: 'join', name });
+  if (j.error) { $('err').textContent = j.error; return false; }
+  pid = j.pid; myName = j.name;
+  localStorage.setItem('jg_pid_' + G, pid); localStorage.setItem('jg_name_' + G, myName);
+  return true;
+}
+$('go').onclick = async () => { if (await join($('name').value)) start(); };
+$('name').value = myName;
+
+async function start() {
+  $('join').style.display = 'none'; $('app').style.display = 'flex';
+  $('me').textContent = myName;
+  await initialSync(8);
+  loop();
+}
+
+async function loop() {
+  try {
+    S = await fetchState();
+    if (S && S.players && !S.players.some(p => p.id === pid)) {
+      // host reset the game or removed me: rejoin with same name
+      if (!(await join(myName))) { location.reload(); return; }
+    }
+    const mine = S && S.players && S.players.find(p => p.id === pid);
+    if (mine && mine.name !== myName) { myName = mine.name; localStorage.setItem('jg_name_' + G, myName); $('me').textContent = myName; }
+    render();
+  } catch (e) {}
+  setTimeout(loop, 350);
+}
+
+function windowKey(c) { return c.id + ':' + c.openN; }
+
+// ---------- Final Jeopardy ----------
+let finKey = '', drew = false, dirty = false, autoSent = false, myWager = null, finMsg = '';
+function finSetup(F) {
+  const f = $('final'); f.textContent = '';
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; f.appendChild(e); return e; };
+  mk('div', 'big', 'FINAL JEOPARDY');
+  mk('div', 'cat', F.category);
+  if (F.stage === 'wager') {
+    const me = S.players.find(p => p.id === pid), max = Math.max(0, me ? me.score : 0);
+    mk('div', 'clue', 'You have $' + (me ? me.score : 0) + '. How much do you wager on the final clue? (0 to $' + max + ')');
+    const inp = mk('input'); inp.type = 'number'; inp.id = 'wager'; inp.min = 0; inp.max = max; inp.setAttribute('inputmode', 'numeric'); inp.placeholder = '$ wager';
+    const b = mk('button', 'gold', 'LOCK IN WAGER');
+    const m = mk('div'); m.id = 'fmsg';
+    b.onclick = async () => {
+      const j = await api({ a: 'finalWager', pid, amount: parseInt(inp.value || '0', 10) || 0 });
+      if (j.ok) { myWager = j.amount; inp.value = j.amount; m.textContent = '🔒 Wager locked: $' + j.amount + ' (you can change it until the clue appears)'; }
+      else m.textContent = 'Wagering is closed.';
+    };
+    if (F.wagered.includes(pid)) m.textContent = '🔒 Wager locked' + (myWager !== null ? ': $' + myWager : '') + ' (you can change it)';
+  } else if (F.stage === 'clue') {
+    mk('div', 'clue', F.clue);
+    mk('div').id = 'ftimer';
+    const cv = mk('canvas'); cv.id = 'pad'; cv.width = 600; cv.height = 360;
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 600, 360);
+    ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111';
+    let down = false, lx = 0, ly = 0;
+    const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); down = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} [lx, ly] = pos(e); ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 0.1, ly + 0.1); ctx.stroke(); drew = true; dirty = true; });
+    cv.addEventListener('pointermove', e => { if (!down) return; e.preventDefault(); const [x, y] = pos(e); ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(x, y); ctx.stroke(); lx = x; ly = y; });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => cv.addEventListener(n, () => { down = false; }));
+    const t = mk('input'); t.type = 'text'; t.id = 'ftext'; t.maxLength = 120; t.placeholder = 'Or type your answer here'; t.setAttribute('autocomplete', 'off');
+    t.oninput = () => { dirty = true; };
+    const row = mk('div', 'frow');
+    const clr = document.createElement('button'); clr.className = 'grey'; clr.textContent = 'Clear drawing'; row.appendChild(clr);
+    clr.onclick = () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 600, 360); drew = false; dirty = true; };
+    const sub = document.createElement('button'); sub.className = 'gold'; sub.id = 'fsub'; sub.textContent = 'SUBMIT ANSWER'; row.appendChild(sub);
+    sub.onclick = () => submitFinal(false);
+    mk('div').id = 'fmsg';
+  } else {
+    mk('div', 'clue').id = 'fresult';
+  }
+}
+async function submitFinal(auto) {
+  const cv = $('pad'); if (!cv) return;
+  const text = $('ftext') ? $('ftext').value : '';
+  const img = drew ? cv.toDataURL('image/png') : '';
+  if (!auto && !text && !img) { $('fmsg').textContent = 'Write, draw or type something first!'; return; }
+  const j = await api({ a: 'finalAnswer', pid, text, img });
+  if (j.ok) { dirty = false; if ($('fmsg')) $('fmsg').textContent = '✅ Answer sent' + (auto ? '' : ' (you can still change it until time is up)'); }
+  else if ($('fmsg')) $('fmsg').textContent = j.why === 'late' ? 'Too late, time was up.' : 'Could not send. Try again!';
+}
+function renderFinal(F) {
+  const key = F.stage + ':' + F.category;
+  if (key !== finKey) { finKey = key; drew = false; dirty = false; autoSent = false; finSetup(F); }
+  const t = snow();
+  if (F.stage === 'wager') {
+    const me = S.players.find(p => p.id === pid);
+    if (me && $('wager')) $('wager').max = Math.max(0, me.score);
+  } else if (F.stage === 'clue') {
+    const left = F.deadline - t;
+    const tm = $('ftimer'); if (tm) tm.textContent = left > 0 ? '⏱ ' + Math.ceil(left) + 's' : '⏱ Time\'s up!';
+    if (left <= 0.3 && !autoSent) {
+      autoSent = true;
+      if (dirty || !F.answered.includes(pid)) submitFinal(true);
+      if ($('fsub')) $('fsub').disabled = true;
+    }
+  } else {
+    const v = (F.judged || {})[pid], r = $('fresult');
+    if (r) r.innerHTML = 'Eyes on the board!' + (v === 'right' ? '<br>✅ <b>Correct!</b>' : v === 'wrong' ? '<br>❌ Not this time.' : '');
+  }
+}
+
+function render() {
+  if (!S || !S.players) return;
+  const me = S.players.find(p => p.id === pid);
+  $('score').textContent = me ? '$' + me.score : '';
+  if (S.final) {
+    $('buzz').style.display = 'none'; $('info').style.display = 'none'; $('final').style.display = 'flex';
+    renderFinal(S.final); return;
+  }
+  if ($('final').style.display !== 'none') { $('final').style.display = 'none'; $('buzz').style.display = ''; $('info').style.display = ''; finKey = ''; }
+  const info = $('info'), btn = $('buzz');
+  const c = S.cur, t = snow();
+  const set = (cls, text, enabled) => { btn.className = cls; btn.textContent = text; btn.disabled = !enabled; };
+
+  if (!S.round) { info.textContent = 'Waiting for the game to start…'; set('', 'WAIT', false); return; }
+  if (!c) { info.textContent = S.roundName + ': waiting for the next clue…'; set('', 'WAIT', false); myResult = ''; return; }
+
+  const wk = windowKey(c);
+  const tried = c.tried.includes(pid);
+  const inLine = c.buzzers.findIndex(b => b.pid === pid);
+  info.innerHTML = '<b>' + esc(c.title) + '</b> for $' + c.value;
+
+  if (c.stage === 'clue') { info.innerHTML += '<br>Listen to the clue…'; set('', 'WAIT', false); return; }
+
+  if (c.stage === 'revealed') {
+    if (c.result === 'right') info.innerHTML = (c.winnerName === myName ? '🎉 <b>You got it!</b>' : '<b>' + esc(c.winnerName) + '</b> got it!');
+    else info.innerHTML = 'Nobody got it. Answer: <b>' + esc(c.answer || '') + '</b>';
+    set('', 'WAIT', false); return;
+  }
+
+  if (c.who === pid && c.stage === 'answering') {
+    info.innerHTML = '<b>You\'re up!</b> Say your answer out loud.';
+    set('up', 'ANSWER!', false); return;
+  }
+  if (c.stage === 'answering') {
+    info.innerHTML = '<b>' + esc(c.whoName) + '</b> is answering…' + (inLine > 0 ? '<br>You\'re in line.' : '');
+  }
+  if (sitKey === c.id) { info.innerHTML += '<br>This one\'s about YOU. Sit it out!'; set('bad', 'SIT OUT', false); return; }
+  if (tried) { info.innerHTML += '<br>You already had a try.'; set('bad', 'WAIT', false); return; }
+  if (buzzedKey === wk || inLine >= 0) { set('wait', "BUZZED!", false); return; }
+  if (t < c.openAt) { set('wait', 'GET READY', true); return; }          // tappable so early taps can be punished
+  if (t > c.openUntil) { info.innerHTML += '<br>Time\'s up for buzzing.'; set('', 'CLOSED', false); return; }
+  if (t < lockUntil) { set('bad', 'TOO EARLY!', false); return; }
+  set('ready', 'BUZZ!', true);
+}
+
+function esc(s) { return String(s || '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); }
+
+async function buzz() {
+  if (!S || !S.cur) return;
+  const c = S.cur, t = snow();
+  if (t < c.openAt) { lockUntil = t + 0.8; render(); return; }       // jumped the gun
+  if (buzzedKey === windowKey(c)) return;
+  buzzedKey = windowKey(c);
+  if (navigator.vibrate) navigator.vibrate(40);
+  $('buzz').className = 'wait'; $('buzz').textContent = 'BUZZED!'; $('buzz').disabled = true;
+  const j = await api({ a: 'buzz', pid, ts: t });
+  if (!j.ok && j.why === 'early') { lockUntil = snow() + 0.8; buzzedKey = ''; }
+  if (!j.ok && j.why === 'late') { buzzedKey = windowKey(c); }
+  if (!j.ok && j.why === 'subject') { sitKey = c.id; buzzedKey = ''; render(); }
+}
+$('buzz').addEventListener('pointerdown', e => { e.preventDefault(); buzz(); });
+
+api({ a: 'gameInfo' }).then(j => {
+  if (j.error) { $('join').style.display = 'flex'; $('err').textContent = j.error + ' Check the code.'; $('go').disabled = true; return; }
+  $('gtitle').textContent = '🎲 ' + j.title; document.title = j.title;
+  if (pid && myName) start(); else $('join').style.display = 'flex';
+});
+</script>
+</body>
+</html>
