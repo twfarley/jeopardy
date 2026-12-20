@@ -36,6 +36,7 @@ function sanitize_cat($c) {
         $ab = clean_about(isset($clues[$i]['about']) ? $clues[$i]['about'] : []);
         if ($ab) $item['about'] = $ab;
         if (!empty($clues[$i]['dd'])) $item['dd'] = true;
+        $im = clean_img(isset($clues[$i]['img']) ? $clues[$i]['img'] : '', false); if ($im !== '') $item['img'] = $im;
         $res[] = $item;
     }
     return ['title' => $title, 'clues' => $res];

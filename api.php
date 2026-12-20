@@ -90,6 +90,7 @@ function view($s, $host) {
             'openAt' => $c['openAt'], 'openUntil' => $c['openUntil'], 'answerStart' => $c['answerStart'],
             'who' => $c['who'], 'whoName' => pname($s, $c['who']), 'tried' => $c['tried'], 'buzzers' => $buz,
             'result' => $c['result'], 'winnerName' => pname($s, $c['winner']),
+            'img' => (!empty($c['img']) && !(!empty($c['dd']) && $c['stage'] === 'ddwager')) ? img_src($GLOBALS['gid'], $c['img']) : '',
             'dd' => !empty($c['dd']), 'ddPid' => isset($c['ddPid']) ? $c['ddPid'] : null, 'ddName' => pname($s, isset($c['ddPid']) ? $c['ddPid'] : null), 'wager' => isset($c['wager']) ? $c['wager'] : 0];
         if (!empty($c['dd']) && $c['stage'] === 'ddwager') $cur['clue'] = '';
         if ($host || $c['stage'] === 'revealed') $cur['answer'] = $c['answer'];
@@ -215,13 +216,26 @@ default:
              'rounds' => array_map(function ($r) { return $r['name']; }, $GAME['rounds']),
              'game' => array_map(function ($r) { return ['name' => $r['name'], 'values' => $r['values'], 'cols' => $r['cols']]; }, $GAME['rounds'])]);
 
+    case 'uploadImg': {   // a photo for a clue: the browser sends a downsized JPEG as a data URL
+        $d = (string)(isset($in['data']) ? $in['data'] : ''); $pre = 'data:image/jpeg;base64,';
+        if (strpos($d, $pre) !== 0 || strlen($d) > 600000) out(['error' => 'That photo is too big or not a JPEG.'], 400);
+        $raw = base64_decode(substr($d, strlen($pre)), true);
+        if ($raw === false || substr($raw, 0, 3) !== "\xFF\xD8\xFF") out(['error' => 'That is not a JPEG photo.'], 400);
+        $dir = game_dir($gid) . '/img';
+        if (!is_dir($dir)) @mkdir($dir, 0755, true);
+        if (count(glob($dir . '/*.jpg')) >= 60) out(['error' => 'This game already has 60 uploaded photos.'], 400);
+        $name = bin2hex(random_bytes(8)) . '.jpg';
+        file_put_contents($dir . '/' . $name, $raw);
+        out(['ok' => true, 'ref' => 'up:' . $name]);
+    }
+
     case 'editClue': {   // fix a clue's wording; updates the saved game and the live board copy
         $r = (int)(isset($in['round']) ? $in['round'] : 0) - 1;
         $col = (int)(isset($in['col']) ? $in['col'] : -1); $row = (int)(isset($in['row']) ? $in['row'] : -1);
-        $clue = clean_text(isset($in['clue']) ? $in['clue'] : '', 400); $ans = clean_text(isset($in['answer']) ? $in['answer'] : '', 120); $dd = !empty($in['dd']);
+        $clue = clean_text(isset($in['clue']) ? $in['clue'] : '', 400); $ans = clean_text(isset($in['answer']) ? $in['answer'] : '', 120); $dd = !empty($in['dd']); $img = clean_img(isset($in['img']) ? $in['img'] : '');
         if ($clue === '' || $ans === '') out(['error' => 'Both the clue and the answer are needed.'], 400);
         $gf = game_dir($gid) . '/game.json';
-        $res = mutate(STATE_FILE, default_state(), function (&$s) use ($r, $col, $row, $clue, $ans, $dd, $gf) {
+        $res = mutate(STATE_FILE, default_state(), function (&$s) use ($r, $col, $row, $clue, $ans, $dd, $img, $gf) {
             if ($s['cur'] && $s['round'] === $r + 1 && $s['cur']['col'] === $col && $s['cur']['row'] === $row && $s['cur']['stage'] !== 'clue')
                 return ['error' => 'Finish this clue before editing it.'];
             $g = read_json($gf, null);
@@ -229,12 +243,14 @@ default:
             $g['rounds'][$r]['cols'][$col]['items'][$row]['clue'] = $clue;
             $g['rounds'][$r]['cols'][$col]['items'][$row]['answer'] = $ans;
             if ($dd) $g['rounds'][$r]['cols'][$col]['items'][$row]['dd'] = true; else unset($g['rounds'][$r]['cols'][$col]['items'][$row]['dd']);
+            if ($img !== '') $g['rounds'][$r]['cols'][$col]['items'][$row]['img'] = $img; else unset($g['rounds'][$r]['cols'][$col]['items'][$row]['img']);
             file_put_contents($gf, json_encode($g, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
             if ($s['round'] === $r + 1 && isset($s['board']['cols'][$col]['items'][$row])) {
                 $s['board']['cols'][$col]['items'][$row]['clue'] = $clue;
                 $s['board']['cols'][$col]['items'][$row]['answer'] = $ans;
                 if ($dd) $s['board']['cols'][$col]['items'][$row]['dd'] = true; else unset($s['board']['cols'][$col]['items'][$row]['dd']);
-                if ($s['cur'] && $s['cur']['col'] === $col && $s['cur']['row'] === $row) { $s['cur']['clue'] = $clue; $s['cur']['answer'] = $ans; }
+                if ($img !== '') $s['board']['cols'][$col]['items'][$row]['img'] = $img; else unset($s['board']['cols'][$col]['items'][$row]['img']);
+                if ($s['cur'] && $s['cur']['col'] === $col && $s['cur']['row'] === $row) { $s['cur']['clue'] = $clue; $s['cur']['answer'] = $ans; $s['cur']['img'] = $img; }
             }
             return ['ok' => true];
         });
@@ -286,7 +302,7 @@ default:
             if (!$it || !empty($s['used']["$col-$row"])) return ['error' => 'Tile unavailable'];
             $s['cur'] = ['id' => ++$s['seq'], 'openN' => 0, 'col' => $col, 'row' => $row,
                 'value' => $s['board']['values'][$row], 'title' => $s['board']['cols'][$col]['title'],
-                'clue' => $it['clue'], 'answer' => $it['answer'], 'about' => (isset($it['about']) && is_array($it['about'])) ? $it['about'] : [], 'stage' => 'clue',
+                'clue' => $it['clue'], 'answer' => $it['answer'], 'about' => (isset($it['about']) && is_array($it['about'])) ? $it['about'] : [], 'img' => isset($it['img']) ? $it['img'] : '', 'stage' => 'clue',
                 'openAt' => 0, 'openUntil' => 0, 'firstArr' => null, 'buzzes' => [], 'who' => null,
                 'tried' => [], 'answerStart' => 0, 'result' => null, 'winner' => null];
             if (!empty($it['dd'])) { $s['cur']['dd'] = true; $s['cur']['ddPid'] = null; $s['cur']['wager'] = 0; $s['cur']['stage'] = 'ddwager'; }

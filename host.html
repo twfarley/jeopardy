@@ -257,7 +257,8 @@ function renderBoard() {
       const r = el('div', 'qrow'); r.appendChild(el('div', 'qv', '$' + vals[i]));
       const q = document.createElement('textarea'); q.rows = 2; q.maxLength = 400; q.value = it.clue; q.placeholder = 'Clue'; q.oninput = () => { it.clue = q.value; saveDraft(); renderCheck(); };
       const a = document.createElement('input'); a.type = 'text'; a.maxLength = 120; a.value = it.answer; a.placeholder = 'Answer'; a.oninput = () => { it.answer = a.value; saveDraft(); renderCheck(); };
-      r.appendChild(q); r.appendChild(a); d.appendChild(r);
+      const im = document.createElement('input'); im.type = 'url'; im.maxLength = 400; im.value = it.img || ''; im.placeholder = 'Picture link (optional, https://…)'; im.oninput = () => { if (im.value.trim()) it.img = im.value.trim(); else delete it.img; saveDraft(); };
+      r.appendChild(q); r.appendChild(a); r.appendChild(im); d.appendChild(r);
     });
     box.appendChild(d);
   });

@@ -27,6 +27,9 @@ phones as buzzers. No database. Needs PHP 7.0+ with curl (curl only for AI seedi
 (https://github.com/jwolle1/jeopardy_clue_dataset) with `tools/build_bank.py`. The clues belong to Jeopardy Productions / Sony;
 the site is intended for private, non-commercial family and friends use.
 
+## Clue pictures
+A clue can carry a picture: paste an https link in the wizard, or in the host console edit panel paste a link or upload a photo (shrunk in the browser, stored under the game's data folder, served by `img.php`). The J! Archive dataset has no images; its picture-dependent clues are filtered out of the bank by `tools/build_bank.py`.
+
 ## Files
 `host.html` host login, game list, new-game wizard - `console.html` live host console - `board.html` big screen - `play.html` phone buzzer
 `api.php` live game engine - `host_api.php` accounts, bank, AI, game creation - `lib.php` shared helpers - `config.php` settings

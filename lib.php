@@ -67,6 +67,15 @@ function game_dir($gid) {
     if (!preg_match('/^[A-Z0-9]{5}$/', (string)$gid)) return null;
     return data_root() . '/games/' . $gid . '-' . substr(hash_hmac('sha256', $gid, secret()), 0, 12);
 }
+// A clue picture is an https link, or "up:<16 hex>.jpg" for a photo uploaded to this game (served by img.php).
+function clean_img($v, $allowUp = true) {
+    $v = trim((string)$v);
+    if ($v === '') return '';
+    if (strlen($v) <= 400 && strpos($v, 'https://') === 0 && !preg_match('/[\s"\'<>\\\\]/', $v) && filter_var($v, FILTER_VALIDATE_URL)) return $v;
+    if ($allowUp && preg_match('/^up:[a-f0-9]{16}\.jpg$/', $v)) return $v;
+    return '';
+}
+function img_src($gid, $v) { return strpos((string)$v, 'up:') === 0 ? 'img.php?g=' . $gid . '&f=' . substr($v, 3) : (string)$v; }
 function load_game($gid) {
     $d = game_dir($gid);
     return $d ? read_json($d . '/game.json', null) : null;

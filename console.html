@@ -89,7 +89,7 @@
 
   <div class="card" id="prevBox" style="display:none;border:2px solid #9db0ff">
     <h2 id="ptitle"></h2>
-    <div id="pclue" style="font-size:1.25rem;font-weight:700;margin:6px 0"></div><div id="pans" style="font-size:1.15rem;color:#7dffaa;font-weight:700;margin:6px 0"></div>
+    <div id="pclue" style="font-size:1.25rem;font-weight:700;margin:6px 0"></div><img id="pimg" alt="" style="display:none;max-width:100%;max-height:180px;border-radius:8px;background:#fff;margin:4px 0"><div id="pans" style="font-size:1.15rem;color:#7dffaa;font-weight:700;margin:6px 0"></div>
     <div class="row"><button id="pedit">✎ Edit</button><button id="shuffleDD" title="Re-place this round's Daily Doubles at random">🎲 Shuffle Daily Doubles</button><button id="pclose">Close</button></div>
   </div>
 
@@ -97,6 +97,10 @@
     <h2>Edit clue</h2>
     <div class="small">Clue</div><textarea id="eClue" rows="3" maxlength="400" style="width:100%;padding:8px;border-radius:8px;border:0;background:#0e1322;color:#e8ecf5;font:inherit"></textarea>
     <label style="display:block;margin-top:6px"><input type="checkbox" id="eDD"> ⭐ Daily Double</label>
+    <div class="small" style="margin-top:6px">Picture (optional): paste an https link or upload a photo</div>
+    <input type="text" id="eImg" maxlength="400" placeholder="https://…" style="width:100%;padding:8px;border-radius:8px;border:0;background:#0e1322;color:#e8ecf5;font:inherit">
+    <div class="row" style="margin-top:6px"><button id="eUp">📷 Upload photo</button><button id="eImgClear">Remove picture</button><input type="file" id="eFile" accept="image/*" style="display:none"></div>
+    <img id="eThumb" alt="" style="display:none;max-width:100%;max-height:160px;margin-top:6px;border-radius:8px;background:#fff">
     <div class="small" style="margin-top:6px">Answer</div><input type="text" id="eAns" maxlength="120" style="width:100%;padding:8px;border-radius:8px;border:0;background:#0e1322;color:#e8ecf5;font:inherit">
     <div class="row"><button class="go" id="eSave">Save</button><button id="eCancel">Cancel</button><span id="eErr" style="color:#ff9a9a"></span></div>
   </div>
@@ -123,7 +127,7 @@
 
   <div class="card" id="clueBox" style="display:none">
     <h2 id="ctitle"></h2>
-    <div id="cclue"></div><div id="cans"></div><div id="stage"></div>
+    <div id="cclue"></div><img id="cimgH" alt="" style="display:none;max-width:100%;max-height:150px;border-radius:8px;background:#fff;margin:4px 0"><div id="cans"></div><div id="stage"></div>
     <div class="buz" id="buz"></div>
     <div class="row" id="ddBox" style="display:none;background:#2a2140;border-radius:8px;padding:8px">
       <b>⭐ Daily Double</b> <select id="ddPid" style="padding:6px;border-radius:6px"></select>
@@ -194,12 +198,22 @@ const reloadInfo = async () => { const j = await H({ a: 'hostInfo' }); if (!j.er
 function openEditor(round, col, row) {
   const it = info.game[round - 1].cols[col].items[row];
   editing = { round, col, row };
-  $('eClue').value = it.clue; $('eAns').value = it.answer; $('eDD').checked = !!it.dd; $('eErr').textContent = '';
+  $('eClue').value = it.clue; $('eAns').value = it.answer; $('eDD').checked = !!it.dd; $('eImg').value = it.img || ''; paintThumb(); $('eErr').textContent = '';
   $('editBox').style.display = 'block'; $('eClue').focus();
 }
+function paintThumb() { const v = $('eImg').value.trim(), t = $('eThumb'); if (v) { t.src = imgSrc(v); t.style.display = 'block'; } else { t.removeAttribute('src'); t.style.display = 'none'; } }
+$('eImg').oninput = paintThumb;
+$('eImgClear').onclick = () => { $('eImg').value = ''; paintThumb(); };
+$('eUp').onclick = () => $('eFile').click();
+$('eFile').onchange = async () => {
+  const f = $('eFile').files[0]; $('eFile').value = ''; if (!f) return;
+  $('eErr').textContent = 'Uploading…';
+  try { const j = await H({ a: 'uploadImg', data: await shrinkPhoto(f, 900) }); if (j.error) { $('eErr').textContent = j.error; return; } $('eImg').value = j.ref; paintThumb(); $('eErr').textContent = 'Photo added. Tap Save to keep it.'; }
+  catch (e) { $('eErr').textContent = e.message; }
+};
 $('eCancel').onclick = () => { editing = null; $('editBox').style.display = 'none'; };
 $('eSave').onclick = async () => {
-  const j = await H(Object.assign({ a: 'editClue', clue: $('eClue').value, answer: $('eAns').value, dd: $('eDD').checked }, editing));
+  const j = await H(Object.assign({ a: 'editClue', clue: $('eClue').value, answer: $('eAns').value, dd: $('eDD').checked, img: $('eImg').value }, editing));
   if (j.error) { $('eErr').textContent = j.error; return; }
   editing = null; $('editBox').style.display = 'none'; await reloadInfo(); renderGrid(); renderPreview();
 };
@@ -215,7 +229,7 @@ function renderPreview() {
   if (!(lobby && prevTile)) return;
   const rd = info.game[prevRound - 1], it = rd.cols[prevTile.col].items[prevTile.row];
   $('ptitle').textContent = (it.dd ? '⭐ DAILY DOUBLE · ' : '') + 'Preview · ' + rd.cols[prevTile.col].title + ' · $' + rd.values[prevTile.row];
-  $('pclue').textContent = it.clue; $('pans').textContent = 'Answer: ' + it.answer + ((it.about && it.about.length) ? '   (about: ' + it.about.join(', ') + ')' : '');
+  $('pclue').textContent = it.clue; $('pimg').style.display = it.img ? 'block' : 'none'; if (it.img) $('pimg').src = imgSrc(it.img); $('pans').textContent = 'Answer: ' + it.answer + ((it.about && it.about.length) ? '   (about: ' + it.about.join(', ') + ')' : '');
 }
 let finOpen = false;
 $('r3').onclick = () => { finOpen = !finOpen; $('fin').style.display = (finOpen || (S && S.final)) ? 'block' : 'none'; };
@@ -355,7 +369,7 @@ function renderClue() {
     const p = S.players.find(x => x.id === sel.value), top = S.values[S.values.length - 1];
     $('ddHint').textContent = p ? 'max $' + Math.max(p.score, top) + ' (their score, or $' + top + ' if higher)' : '';
   }
-  $('cclue').textContent = c.clue; $('cans').textContent = 'Answer: ' + (c.answer || '');
+  $('cclue').textContent = c.clue; { const im = $('cimgH'); im.style.display = c.img ? 'block' : 'none'; if (c.img && im.getAttribute('src') !== c.img) im.src = c.img; } $('cans').textContent = 'Answer: ' + (c.answer || '');
   const t = snow(); let st = '';
   if (c.stage === 'ddwager') st = 'Choose who picked it, enter their wager, then Set wager.';
   else if (c.dd && c.stage === 'clue') st = c.ddName + ' wagered $' + c.wager + '. Read the clue, then start the answer timer.';

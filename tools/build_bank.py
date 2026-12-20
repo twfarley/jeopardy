@@ -4,7 +4,7 @@ usage: build_bank.py combined_season1-42.tsv [out.json]"""
 import csv, json, random, re, sys, collections
 src = sys.argv[1]; out = sys.argv[2] if len(sys.argv) > 2 else 'bank/bank.json'
 random.seed(26)
-BAD = re.compile(r"seen here|heard here|shown here|played here|audio|video|clue crew|on screen|this picture|pictured|photo|image|logo|\bmap\b|drawing|\[|\]|\bsee (the|this)|\bwatch\b.*\bclip\b|\bclip\b|sketch|cartoon shown", re.I)
+BAD = re.compile(r"^here'?s\b|^here (is|are|you go|he is|she is)\b|highlighted here|\b(this|these|that|those)\b[^.]{0,40}\bhere\b|\bat (left|right)\b|\b(shown|seen|pictured) (here|above|below)\b|seen here|heard here|shown here|played here|audio|video|clue crew|on screen|this picture|pictured|photo|image|logo|\bmap\b|drawing|\[|\]|\bsee (the|this)|\bwatch\b.*\bclip\b|\bclip\b|sketch|cartoon shown", re.I)
 rows = csv.reader(open(src, encoding='utf-8', errors='replace'), delimiter='\t', quoting=csv.QUOTE_NONE)
 hdr = next(rows)
 ix = {k: i for i, k in enumerate(hdr)}

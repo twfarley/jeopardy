@@ -12,6 +12,23 @@ const api = body => post('api.php', Object.assign({ g: G }, body));             
 const H = body => api(Object.assign({ t: HOST ? HOST.token : '' }, body)).then(r => { if (window.onHostAct) window.onHostAct(); return r; });                              // game actions as host
 const HA = body => post('host_api.php', Object.assign({ h: HOST ? HOST.slug : '', t: HOST ? HOST.token : '' }, body)); // account / wizard actions
 
+// Clue pictures: an https link, or "up:<file>" for a photo uploaded to this game.
+function imgSrc(ref) { return !ref ? '' : ref.indexOf('up:') === 0 ? 'img.php?g=' + G + '&f=' + ref.slice(3) : ref; }
+// Shrinks a chosen photo to a ~900px JPEG in the browser (phone photos are huge) and returns a data URL.
+function shrinkPhoto(file, max) {
+  return new Promise((res, rej) => {
+    const im = new Image(), u = URL.createObjectURL(file);
+    im.onload = () => {
+      const k = Math.min(1, (max || 900) / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+      cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+      const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(u); res(cv.toDataURL('image/jpeg', 0.82));
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Could not read that photo.')); };
+    im.src = u;
+  });
+}
+
 function snow() { return Date.now() / 1000 + clock.off; }
 
 // How long to wait before the next poll: fast while a clue is live, slow when nothing is happening (saves the web host's I/O).
